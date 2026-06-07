@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sacred Thuluth: Chronological & Relationship Network Archive</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Kufi+Arabic:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --card-bg: rgba(23, 27, 43, 0.7);
+            --card-border: rgba(255, 255, 255, 0.08);
+            --text-color: #e2e8f0;
+            --text-muted: #94a3b8;
+            --glow-color: rgba(138, 109, 59, 0.4);
+            
+            /* Type Colors */
+            --color-document: #38bdf8;
+            --color-artifact: #fbbf24;
+            --color-news: #f87171;
+            --color-photograph: #4ade80;
+            --color-inscription: #c084fc;
+            --color-unknown: #a7f3d0;
+            
+            --font-family: 'Outfit', -apple-system, sans-serif;
+            --font-ar: 'Noto Kufi Arabic', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-family);
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header / Controls Dashboard */
+        header {
+            padding: 20px 30px;
+            background: linear-gradient(180deg, rgba(11, 12, 16, 0.95) 0%, rgba(11, 12, 16, 0) 100%);
+            z-index: 10;
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+        }
+
+        .brand-container {
+            pointer-events: auto;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            background: linear-gradient(45deg, #fff 40%, #fbbf24 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Dashboard & Filters */
+        .controls-dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: auto;
+            align-items: flex-end;
+        }
+
+        .search-box {
+            background: rgba(23, 27, 43, 0.85);
+            border: 1px solid var(--card-border);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 13px;
+            width: 280px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #fbbf24;
+            box-shadow: 0 0 10px rgba(251, 191, 36, 0.2);
+        }
+
+        .filters {
+            display: flex;
+            gap: 8px;
+        }
+
+        .filter-btn {
+            background: rgba(23, 27, 43, 0.85);
+            border: 1px solid var(--card-border);
+            padding: 6px 12px;
+            border-radius: 15px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filter-btn:hover {
+            color: #fff;
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .filter-btn.active {
+            background: #fbbf24;
+            color: #0b0c10;
+            border-color: #fbbf24;
+            font-weight: 700;
+        }
+
+        /* Main Workspace: Canvas & Timeline */
+        .workspace {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .timeline-scroll-container {
+            width: 100%;
+            height: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            position: relative;
+            scroll-behavior: smooth;
+        }
+
+        /* Scrollbar styles */
+        .timeline-scroll-container::-webkit-scrollbar {
+            height: 6px;
+        }
+        .timeline-scroll-container::-webkit-scrollbar-track {
+            background: rgba(11, 12, 16, 0.5);
+        }
+        .timeline-scroll-container::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+        .timeline-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .timeline-canvas {
+            height: 100%;
+            position: relative;
+            transition: width 0.3s ease;
+            min-height: 550px;
+        }
+
+        /* SVG Overlay for drawing connections */
+        .network-svg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .network-line {
+            stroke-width: 1.5;
+            fill: none;
+            transition: all 0.3s ease;
+            opacity: 0.04;
+        }
+
+        .network-line.active {
+            stroke-width: 2.5;
+            opacity: 0.8;
+            stroke-dasharray: 6, 4;
+            animation: flow 30s linear infinite;
+        }
+
+        .network-line.inactive {
+            opacity: 0.01;
+        }
+
+        @keyframes flow {
+            to {
+                stroke-dashoffset: -1000;
+            }
+        }
+
+        /* Lanes */
+        .lanes-bg {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .lane-row {
+            flex: 1;
+            border-bottom: 1px dashed rgba(255, 255, 255, 0.02);
+            position: relative;
+        }
+
+        .lane-label {
+            position: sticky;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.15);
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        /* Timeline Axis and Ticks */
+        .timeline-axis {
+            position: absolute;
+            bottom: 60px;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 5%, rgba(255, 255, 255, 0.1) 95%, rgba(255, 255, 255, 0) 100%);
+            z-index: 3;
+        }
+
+        .timeline-tick {
+            position: absolute;
+            bottom: -22px;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .tick-line {
+            width: 1px;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .tick-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        /* Records as Dots */
+        .nodes-container {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 4;
+        }
+
+        .record-dot {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            transform: translate(-50%, -50%);
+            border: 2px solid #0b0c10;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 6px var(--dot-color);
+            background-color: var(--dot-color);
+        }
+
+        .record-dot:hover {
+            transform: translate(-50%, -50%) scale(1.6);
+            box-shadow: 0 0 16px var(--dot-color);
+            z-index: 100 !important;
+        }
+
+        .record-dot.active-node {
+            transform: translate(-50%, -50%) scale(1.8);
+            border: 2px solid #fff;
+            box-shadow: 0 0 20px #fff, 0 0 30px var(--dot-color);
+            z-index: 101 !important;
+        }
+
+        .record-dot.connected-node {
+            transform: translate(-50%, -50%) scale(1.4);
+            border: 1px solid #fff;
+            box-shadow: 0 0 12px var(--dot-color);
+            z-index: 99 !important;
+            opacity: 1 !important;
+        }
+
+        .record-dot.faded {
+            opacity: 0.15;
+            box-shadow: none;
+        }
+
+        /* Side Detail Panel */
+        .detail-panel {
+            position: fixed;
+            top: 0;
+            right: 0;
+            width: 380px;
+            height: 100vh;
+            background: var(--card-bg);
+            border-left: 1px solid var(--card-border);
+            backdrop-filter: blur(25px);
+            z-index: 20;
+            transform: translateX(100%);
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            display: flex;
+            flex-direction: column;
+            box-shadow: -10px 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .detail-panel.open {
+            transform: translateX(0);
+        }
+
+        .panel-header {
+            padding: 30px;
+            border-bottom: 1px solid var(--card-border);
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 25px;
+            right: 25px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 20px;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .close-btn:hover {
+            color: #fff;
+        }
+
+        .badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 14px;
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 700;
+            line-height: 1.4;
+            color: #fff;
+        }
+
+        .panel-title-ar {
+            font-family: var(--font-ar);
+            font-size: 16px;
+            color: #fbbf24;
+            margin-top: 10px;
+            direction: rtl;
+            line-height: 1.6;
+        }
+
+        .panel-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            display: flex;
+            gap: 12px;
+        }
+
+        .panel-meta-item strong {
+            color: var(--text-color);
+        }
+
+        .panel-content {
+            padding: 30px;
+            overflow-y: auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel-section-title {
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 4px;
+        }
+
+        .panel-desc {
+            font-size: 13px;
+            line-height: 1.6;
+            color: #cbd5e1;
+        }
+
+        .panel-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .pill {
+            font-size: 11px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 4px 10px;
+            border-radius: 12px;
+            color: var(--text-muted);
+        }
+
+        .related-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .related-item {
+            font-size: 12px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .related-item:hover {
+            background: rgba(255, 255, 255, 0.07);
+            border-color: rgba(255, 255, 255, 0.1);
+            transform: translateX(-4px);
+        }
+
+        .related-item .rel-title {
+            font-weight: 600;
+            color: #f1f5f9;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 240px;
+        }
+
+        .related-item .rel-badge {
+            font-size: 9px;
+            background: rgba(251, 191, 36, 0.1);
+            color: #fbbf24;
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .source-link-container {
+            margin-top: auto;
+            padding-top: 20px;
+        }
+
+        .source-link-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            color: #fbbf24;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .source-link-btn:hover {
+            background: #fbbf24;
+            color: #0b0c10;
+            box-shadow: 0 0 15px rgba(251, 191, 36, 0.3);
+        }
+
+        /* Bottom Controls Bar (Timeline navigation & Zoom) */
+        .bottom-controls {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background: rgba(11, 12, 16, 0.85);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid var(--card-border);
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            padding: 0 30px;
+            justify-content: space-between;
+        }
+
+        .stat-badge {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .stat-badge strong {
+            color: #fbbf24;
+        }
+
+        .zoom-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .zoom-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .zoom-slider {
+            -webkit-appearance: none;
+            width: 120px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            outline: none;
+        }
+
+        .zoom-slider::-webkit-scrollbar-thumb {
+            background: #fbbf24;
+        }
+
+        .zoom-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: #fbbf24;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(251, 191, 36, 0.5);
+            transition: scale 0.1s;
+        }
+
+        .zoom-slider::-webkit-slider-thumb:hover {
+            scale: 1.2;
+        }
+
+        .legend-indicator {
+            display: flex;
+            gap: 14px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .legend-indicator-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        /* Tray for Undated Records */
+        .undated-tray-toggle {
+            background: rgba(23, 27, 43, 0.85);
+            border: 1px solid var(--card-border);
+            padding: 6px 12px;
+            border-radius: 15px;
+            color: #f87171;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .undated-tray-toggle:hover {
+            border-color: rgba(248, 113, 113, 0.4);
+            box-shadow: 0 0 10px rgba(248, 113, 113, 0.1);
+        }
+
+        .undated-drawer {
+            position: fixed;
+            bottom: 50px;
+            left: 0;
+            right: 0;
+            height: 120px;
+            background: rgba(15, 17, 26, 0.95);
+            border-top: 1px solid var(--card-border);
+            z-index: 9;
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            backdrop-filter: blur(15px);
+            padding: 15px 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .undated-drawer.open {
+            transform: translateY(0);
+        }
+
+        .undated-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .undated-header h3 {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .undated-dots-container {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            overflow-x: auto;
+            padding-bottom: 5px;
+            flex: 1;
+        }
+
+        .undated-pill {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 8px 14px;
+            border-radius: 18px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+            transition: all 0.2s;
+        }
+
+        .undated-pill:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .undated-pill-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="brand-container">
+            <h1>The Sacred Thuluth</h1>
+            <div class="subtitle">Digital Archiving Workspace — HDH 7200 · Royal Institute of Traditional Arts</div>
+        </div>
+        <div class="controls-dashboard">
+            <input type="text" class="search-box" id="searchBox" placeholder="Search archive records...">
+            <div class="filters">
+                <button class="filter-btn active" onclick="setFilter('all')">All</button>
+                <button class="filter-btn" onclick="setFilter('document')">Documents</button>
+                <button class="filter-btn" onclick="setFilter('artifact')">Artifacts</button>
+                <button class="filter-btn" onclick="setFilter('news')">News</button>
+                <button class="filter-btn" onclick="setFilter('photograph')">Photos</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="workspace">
+        <div class="timeline-scroll-container" id="timelineScroll">
+            <div class="timeline-canvas" id="timelineCanvas">
+                
+                <!-- Lanes Background grid -->
+                <div class="lanes-bg">
+                    <div class="lane-row" id="lane-document"><div class="lane-label">Documents</div></div>
+                    <div class="lane-row" id="lane-artifact"><div class="lane-label">Artifacts</div></div>
+                    <div class="lane-row" id="lane-news"><div class="lane-label">News</div></div>
+                    <div class="lane-row" id="lane-photograph"><div class="lane-label">Photographs</div></div>
+                </div>
+
+                <!-- SVG connections line wrapper -->
+                <svg class="network-svg-overlay" id="networkSvg"></svg>
+
+                <!-- Dots wrapper -->
+                <div class="nodes-container" id="nodesContainer"></div>
+
+                <!-- Horizontal Timeline Axis -->
+                <div class="timeline-axis" id="timelineAxis"></div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div class="bottom-controls">
+        <div class="stat-badge">
+            Archive Stats: <strong id="totalRecords">150</strong> records compiled | <strong id="totalRelations">511</strong> relationships mapped
+        </div>
+        
+        <div class="legend-indicator">
+            <div class="legend-indicator-item"><span class="legend-dot" style="background: var(--color-document)"></span>Documents</div>
+            <div class="legend-indicator-item"><span class="legend-dot" style="background: var(--color-artifact)"></span>Artifacts</div>
+            <div class="legend-indicator-item"><span class="legend-dot" style="background: var(--color-news)"></span>News</div>
+            <div class="legend-indicator-item"><span class="legend-dot" style="background: var(--color-photograph)"></span>Photographs</div>
+            <div class="legend-indicator-item"><span class="legend-dot" style="background: var(--color-inscription)"></span>UNESCO</div>
+        </div>
+
+        <div style="display: flex; gap: 14px; align-items: center;">
+            <button class="undated-tray-toggle" id="trayToggle">Undated Archives (<span id="undatedCount">0</span>)</button>
+            <div class="zoom-controls">
+                <span class="zoom-label">Timeline width:</span>
+                <input type="range" class="zoom-slider" id="zoomSlider" min="100" max="400" value="100">
+            </div>
+        </div>
+    </div>
+
+    <!-- Undated drawer -->
+    <div class="undated-drawer" id="undatedDrawer">
+        <div class="undated-header">
+            <h3>Undated Collected Records (Metadata Gap Exploration)</h3>
+            <button class="close-btn" style="position: static; font-size: 14px;" onclick="toggleUndatedDrawer(false)">Close</button>
+        </div>
+        <div class="undated-dots-container" id="undatedDotsContainer"></div>
+    </div>
+
+    <!-- Side details card -->
+    <div class="detail-panel" id="detailPanel">
+        <button class="close-btn" onclick="closePanel()">×</button>
+        <div class="panel-header">
+            <span class="badge" id="panelTypeBadge" style="background: var(--color-document); color: #000;">document</span>
+            <h2 class="panel-title" id="panelTitle">The Aesthetics and Greatness of the Kiswah of the Kaaba</h2>
+            <div class="panel-title-ar" id="panelTitleAr"></div>
+            <div class="panel-meta">
+                <div class="panel-meta-item">ID: <strong id="panelId">RIC-2026-0015</strong></div>
+                <div class="panel-meta-item">Created: <strong id="panelEra">2021</strong></div>
+            </div>
+        </div>
+        <div class="panel-content">
+            <div>
+                <h4 class="panel-section-title">Record Description</h4>
+                <p class="panel-desc" id="panelDesc">An academic paper discussing the artistic quality, specifically the Thuluth script, and the spiritual dimensions of modern Kiswa production.</p>
+            </div>
+            <div>
+                <h4 class="panel-section-title">Subjects & Tags</h4>
+                <div class="panel-pills" id="panelSubjects">
+                    <span class="pill">Kiswat al-Ka'aba</span>
+                    <span class="pill">Thuluth</span>
+                </div>
+            </div>
+            <div>
+                <h4 class="panel-section-title">Archive File Path</h4>
+                <p class="panel-desc" style="font-family: monospace; font-size: 11px;" id="panelFilePath">31-document/RIC-2026-0015.md</p>
+            </div>
+            <div id="relationsSection">
+                <h4 class="panel-section-title">Relationships Mapping</h4>
+                <ul class="related-list" id="panelRelated"></ul>
+            </div>
+            <div class="source-link-container">
+                <a class="source-link-btn" id="panelSourceBtn" target="_blank" href="#">Access Original Archive Source ↗</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database parsed dynamically
+        const RECORDS = [{"id": "RIC-2026-0126", "type": "photograph", "title": "Frontispiece from a 30-volume Qur\u2019an in naskhi, thuluth, and tawqi\u2018 script (Ashmolean EA 2012.71).jpg", "title_ar": "", "year": 1483, "raw_year_val": "1483-01-01", "src": "https://commons.wikimedia.org/wiki/File:Frontispiece_from_a_30-volume_Qur%E2%80%99an_in_naskhi,_thuluth,_and_tawqi%E2%80%98_script_(Ashmolean_EA_2012.71).jpg", "desc": "Frontispiece from a 30-volume Qur\u2019an in naskhi, thuluth, and tawqi\u2018 script. This folio (Qur\u2019an, 18:77-80) originally marked the beginning of the 16th part of a 30-part Qur\u2019an, as also specified by the inscription found in the lobed cartouches located in the upper third of the page. A striking blue frame with scrolling arabesques and drop-shaped medallions encases the text block, which is organized in bands of different width, and colour copied in three distinct Arabic scripts: naskhi, thuluth and tawqi\u2018. Although heavily repaired, the page exemplifies the vibrancy of book illumination in Iran during the second half of the 15th century. Copied by Zayn al-Abidin ibn Muhammad al-Shirazi. Shiraz (possibly), 1483. Ashmolean Museum EA 2012.71", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0126-2026-06-07-frontispiece-from-a-30-volume-qur-an-in-naskhi-thu.md"}, {"id": "RIC-2026-0094", "type": "photograph", "title": "A folio of the Qur'an in Thuluth and Naskh scripts.jpg", "title_ar": "", "year": 1554, "raw_year_val": "1554-01-01", "src": "https://commons.wikimedia.org/wiki/File:A_folio_of_the_Qur%27an_in_Thuluth_and_Naskh_scripts.jpg", "desc": "A folio of the Qur'an in Thuluth and Naskh scripts copied by \u2018Ala-al-Din Tabrizi, 1554 CE, Malek National Library, No. 166", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0094-2026-06-07-a-folio-of-the-qur-an-in-thuluth-and-naskh-scripts.md"}, {"id": "RIC-2026-0088", "type": "photograph", "title": "The alphabet in Thuluth script by 'Ala' al-Din Tabrizi.jpg", "title_ar": "", "year": 1593, "raw_year_val": "1593-01-01", "src": "https://commons.wikimedia.org/wiki/File:The_alphabet_in_Thuluth_script_by_%27Ala%27_al-Din_Tabrizi.jpg", "desc": "The alphabet in Thuluth script by 'Ala' al-Din Tabrizi. 1593, The Library of the Golestan Palace", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0088-2026-06-07-the-alphabet-in-thuluth-script-by-ala-al-din-tabri.md"}, {"id": "RIC-2026-0087", "type": "photograph", "title": "Signed by Sultan Mahmud II - Levha (calligraphic inscription) - Google Art Project.jpg", "title_ar": "", "year": 1800, "raw_year_val": "1800-01-01", "src": "https://commons.wikimedia.org/wiki/File:Signed_by_Sultan_Mahmud_II_-_Levha_(calligraphic_inscription)_-_Google_Art_Project.jpg", "desc": "Levha (calligraphic inscription)title QS:P1476,en:\"Levha (calligraphic inscription)\"label QS:Len,\"Levha (calligraphic inscription)\"", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0087-2026-06-07-signed-by-sultan-mahmud-ii-levha-calligraphic-insc.md"}, {"id": "RIC-2026-0103", "type": "photograph", "title": "The Mahmal \u2014 engraving from E.W. Lane's 'Modern Egyptians' (1836)", "title_ar": "\u0627\u0644\u0645\u062d\u0645\u0644 \u2014 \u0646\u0642\u0634 \u0645\u0646 \u0643\u062a\u0627\u0628 \u0644\u064a\u0646 \u00ab\u0623\u062e\u0644\u0627\u0642 \u0648\u0639\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u0635\u0631\u064a\u064a\u0646 \u0627\u0644\u0645\u062d\u062f\u062b\u064a\u0646\u00bb (1836)", "year": 1836, "raw_year_val": "1836", "src": "https://commons.wikimedia.org/wiki/File:The_Mah%27mil._(1836)_-_TIMEA.jpg", "desc": "A wood-engraving of the Egyptian Mahmal published in Edward William Lane's An Account of the Manners and Customs of the Modern Egyptians (1836) \u2014 one of the oldest precisely dated Western depictions of the ceremonial litter that escorted the Kiswa caravan from Cairo to Mecca. Lane describes it as \"a square skeleton-frame of wood with a pyramidal top and cover of black brocade, on the back of a camel led by a man.\" Collected as a documentary visual source for the pre-photographic history of the Mahmal-and-Kiswa procession.", "relations": [{"id": "RIC-2026-0013", "relation": "references"}, {"id": "RIC-2026-0014", "relation": "references"}, {"id": "RIC-2026-0015", "relation": "references"}, {"id": "RIC-2026-0016", "relation": "references"}, {"id": "RIC-2026-0017", "relation": "references"}, {"id": "RIC-2026-0019", "relation": "references"}, {"id": "RIC-2026-0020", "relation": "references"}, {"id": "RIC-2026-0021", "relation": "references"}, {"id": "RIC-2026-0022", "relation": "references"}, {"id": "RIC-2026-0023", "relation": "references"}, {"id": "RIC-2026-0024", "relation": "references"}, {"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0026", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}, {"id": "RIC-2026-0030", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0040", "relation": "references"}, {"id": "RIC-2026-0041", "relation": "references"}, {"id": "RIC-2026-0042", "relation": "references"}, {"id": "RIC-2026-0043", "relation": "references"}, {"id": "RIC-2026-0044", "relation": "references"}, {"id": "RIC-2026-0045", "relation": "references"}, {"id": "RIC-2026-0046", "relation": "references"}, {"id": "RIC-2026-0047", "relation": "references"}, {"id": "RIC-2026-0049", "relation": "references"}, {"id": "RIC-2026-0050", "relation": "references"}, {"id": "RIC-2026-0051", "relation": "references"}, {"id": "RIC-2026-0052", "relation": "references"}, {"id": "RIC-2026-0053", "relation": "references"}, {"id": "RIC-2026-0054", "relation": "references"}, {"id": "RIC-2026-0059", "relation": "references"}, {"id": "RIC-2026-0060", "relation": "references"}, {"id": "RIC-2026-0061", "relation": "references"}, {"id": "RIC-2026-0062", "relation": "references"}, {"id": "RIC-2026-0063", "relation": "references"}, {"id": "RIC-2026-0064", "relation": "references"}, {"id": "RIC-2026-0065", "relation": "references"}, {"id": "RIC-2026-0066", "relation": "references"}, {"id": "RIC-2026-0074", "relation": "references"}, {"id": "RIC-2026-0075", "relation": "references"}, {"id": "RIC-2026-0076", "relation": "references"}, {"id": "RIC-2026-0077", "relation": "references"}, {"id": "RIC-2026-0085", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0103-2026-06-07-lane-mahmal-engraving-1836.md"}, {"id": "RIC-2026-0111", "type": "photograph", "title": "An album page with a calligraphic composition incorporating sura al-Fatihah in nasta'liq, naskhi, shikasteh and thuluth scripts, signed by Assadullah Shirazi.jpg", "title_ar": "", "year": 1840, "raw_year_val": "1840-07-01", "src": "https://commons.wikimedia.org/wiki/File:An_album_page_with_a_calligraphic_composition_incorporating_sura_al-Fatihah_in_nasta%27liq,_naskhi,_shikasteh_and_thuluth_scripts,_signed_by_Assadullah_Shirazi.jpg", "desc": "An album page with a calligraphic composition incorporating sura al-Fatihah in nasta'liq, naskhi, shikasteh and thuluth scripts, signed by Assadullah Shirazi Iran, dated July 1840 The text consists of Qur'an, sura I, al-Fatihah, in nasta'liq script; the bismallah in naskhi script; a verse of Hatif Isfahani in thuluth script; and two verses (unidentified) in shikasteh script.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0111-2026-06-07-an-album-page-with-a-calligraphic-composition-inco.md"}, {"id": "RIC-2026-0146", "type": "photograph", "title": "Dispatching the Mahmal, or Holy Carpet, from Cairo to Mecca (Illustrated London News, 1861)", "title_ar": "", "year": 1861, "raw_year_val": "1861-08-03", "src": "https://commons.wikimedia.org/wiki/File:Dispatching_the_Mahmal,_or_Holy_Carpet,_from_Cairo_to_Mecca_-_ILN_1861.jpg", "desc": "A wood-engraving published in The Illustrated London News on 3 August 1861, showing the ceremonial dispatch of the Mahmal \u2014 the litter heading the caravan that carried the Kiswa (\"Holy Carpet\") from Cairo to Mecca \u2014 with its camels and military escort, under the Egyptian Viceroy Mohamed Said Pasha. As a dated contemporary newspaper illustration it is among the most useful pre-photographic visual sources for the Mahmal-and-Kiswa procession, and bridges the archive's \"old newspaper\" and historic-image holdings.", "relations": [{"id": "RIC-2026-0147", "relation": "references"}, {"id": "RIC-2026-0148", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0146-2026-06-07-iln-1861-dispatching-the-mahmal-holy-carpet-cairo.md"}, {"id": "RIC-2026-0018", "type": "artifact", "title": "The Kaaba photograph by M Sadiq Bey", "title_ar": "", "year": 1880, "raw_year_val": "ca. 1880", "src": "https://commons.wikimedia.org/wiki/File:Edited_Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_arc.pp_0211.04_The_Kaaba_photo_by_M_Sadiq_Bey_ca._1880-ccbysa3.0.jpg", "desc": "A historical photograph of the Kaaba taken by Egyptian army engineer and photographer Muhammad Sadiq Bey around 1880.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}], "subjects": [], "file": "32-artifact/RIC-2026-0018-2026-05-17-sadiq-bey-kaaba-photo.md"}, {"id": "RIC-2026-0101", "type": "photograph", "title": "View of the Kaaba and its Kiswa during the 1306 AH Hajj, Mecca (1889)", "title_ar": "\u0645\u0646\u0638\u0631 \u0627\u0644\u0643\u0639\u0628\u0629 \u0648\u0643\u0633\u0648\u062a\u0647\u0627 \u062e\u0644\u0627\u0644 \u0645\u0648\u0633\u0645 \u062d\u062c 1306 \u0647\u0640\u060c \u0645\u0643\u0629 (1889)", "year": 1889, "raw_year_val": "1889", "src": "https://commons.wikimedia.org/wiki/File:Mekke-1889.jpg", "desc": "One of the earliest surviving photographs of the Kaaba, made during the 1306 AH (1889) Hajj season, showing the cube structure shrouded in the black kiswa with its gold-embroidered thuluth bands. It dates to the same pioneering generation of Hijazi photography as Al-Sayyid Abd al-Ghaffar of Mecca, who documented the holy city between 1886 and 1889. Collected as a primary historic visual reference for the appearance of the Kiswa in the late 19th century, before the modern Saudi-era manufacturing of the cloth.", "relations": [{"id": "RIC-2026-0013", "relation": "references"}, {"id": "RIC-2026-0014", "relation": "references"}, {"id": "RIC-2026-0015", "relation": "references"}, {"id": "RIC-2026-0016", "relation": "references"}, {"id": "RIC-2026-0017", "relation": "references"}, {"id": "RIC-2026-0018", "relation": "references"}, {"id": "RIC-2026-0019", "relation": "references"}, {"id": "RIC-2026-0020", "relation": "references"}, {"id": "RIC-2026-0021", "relation": "references"}, {"id": "RIC-2026-0022", "relation": "references"}, {"id": "RIC-2026-0023", "relation": "references"}, {"id": "RIC-2026-0024", "relation": "references"}, {"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0026", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}, {"id": "RIC-2026-0030", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0040", "relation": "references"}, {"id": "RIC-2026-0041", "relation": "references"}, {"id": "RIC-2026-0042", "relation": "references"}, {"id": "RIC-2026-0043", "relation": "references"}, {"id": "RIC-2026-0044", "relation": "references"}, {"id": "RIC-2026-0045", "relation": "references"}, {"id": "RIC-2026-0046", "relation": "references"}, {"id": "RIC-2026-0047", "relation": "references"}, {"id": "RIC-2026-0049", "relation": "references"}, {"id": "RIC-2026-0050", "relation": "references"}, {"id": "RIC-2026-0051", "relation": "references"}, {"id": "RIC-2026-0052", "relation": "references"}, {"id": "RIC-2026-0053", "relation": "references"}, {"id": "RIC-2026-0054", "relation": "references"}, {"id": "RIC-2026-0059", "relation": "references"}, {"id": "RIC-2026-0060", "relation": "references"}, {"id": "RIC-2026-0061", "relation": "references"}, {"id": "RIC-2026-0062", "relation": "references"}, {"id": "RIC-2026-0063", "relation": "references"}, {"id": "RIC-2026-0064", "relation": "references"}, {"id": "RIC-2026-0065", "relation": "references"}, {"id": "RIC-2026-0066", "relation": "references"}, {"id": "RIC-2026-0074", "relation": "references"}, {"id": "RIC-2026-0075", "relation": "references"}, {"id": "RIC-2026-0076", "relation": "references"}, {"id": "RIC-2026-0077", "relation": "references"}, {"id": "RIC-2026-0085", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0101-2026-06-07-kaaba-kiswa-mecca-1889.md"}, {"id": "RIC-2026-0102", "type": "photograph", "title": "View of the Kaaba, Makkah (Mecca), 1894", "title_ar": "\u0645\u0646\u0638\u0631 \u0627\u0644\u0643\u0639\u0628\u0629\u060c \u0645\u0643\u0629 \u0627\u0644\u0645\u0643\u0631\u0645\u0629\u060c 1894", "year": 1894, "raw_year_val": "1894", "src": "https://commons.wikimedia.org/wiki/File:View_of_Kaaba,_Makkah_(Mecca),_1894_(Mekke)-_Sahand_Ace.jpg", "desc": "An 1894 photographic view of the Kaaba in Mecca, draped in the kiswa, taken five years after the RIC-2026-0042 image. Collected as a companion late-19th-century reference documenting the continuity of the Kiswa's form and its calligraphic bands in the final Ottoman decades. The original photographer is unrecorded; the file is published on Wikimedia Commons under a CC BY-SA 4.0 declaration by the uploader.", "relations": [{"id": "RIC-2026-0013", "relation": "references"}, {"id": "RIC-2026-0014", "relation": "references"}, {"id": "RIC-2026-0015", "relation": "references"}, {"id": "RIC-2026-0016", "relation": "references"}, {"id": "RIC-2026-0017", "relation": "references"}, {"id": "RIC-2026-0018", "relation": "references"}, {"id": "RIC-2026-0019", "relation": "references"}, {"id": "RIC-2026-0020", "relation": "references"}, {"id": "RIC-2026-0021", "relation": "references"}, {"id": "RIC-2026-0022", "relation": "references"}, {"id": "RIC-2026-0023", "relation": "references"}, {"id": "RIC-2026-0024", "relation": "references"}, {"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0026", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}, {"id": "RIC-2026-0030", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0040", "relation": "references"}, {"id": "RIC-2026-0041", "relation": "references"}, {"id": "RIC-2026-0042", "relation": "references"}, {"id": "RIC-2026-0043", "relation": "references"}, {"id": "RIC-2026-0044", "relation": "references"}, {"id": "RIC-2026-0045", "relation": "references"}, {"id": "RIC-2026-0046", "relation": "references"}, {"id": "RIC-2026-0047", "relation": "references"}, {"id": "RIC-2026-0049", "relation": "references"}, {"id": "RIC-2026-0050", "relation": "references"}, {"id": "RIC-2026-0051", "relation": "references"}, {"id": "RIC-2026-0052", "relation": "references"}, {"id": "RIC-2026-0053", "relation": "references"}, {"id": "RIC-2026-0054", "relation": "references"}, {"id": "RIC-2026-0059", "relation": "references"}, {"id": "RIC-2026-0060", "relation": "references"}, {"id": "RIC-2026-0061", "relation": "references"}, {"id": "RIC-2026-0062", "relation": "references"}, {"id": "RIC-2026-0063", "relation": "references"}, {"id": "RIC-2026-0064", "relation": "references"}, {"id": "RIC-2026-0065", "relation": "references"}, {"id": "RIC-2026-0066", "relation": "references"}, {"id": "RIC-2026-0074", "relation": "references"}, {"id": "RIC-2026-0075", "relation": "references"}, {"id": "RIC-2026-0076", "relation": "references"}, {"id": "RIC-2026-0077", "relation": "references"}, {"id": "RIC-2026-0085", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0102-2026-06-07-kaaba-kiswa-mecca-1894.md"}, {"id": "RIC-2026-0021", "type": "artifact", "title": "Sitara, Interior Door Curtain of the Ka'ba", "title_ar": "\u0633\u062a\u0627\u0631\u0629 \u0628\u0627\u0628 \u0627\u0644\u0643\u0639\u0628\u0629 \u0627\u0644\u0645\u0634\u0631\u0641\u0629 \u0627\u0644\u062f\u0627\u062e\u0644\u064a", "year": 1897, "raw_year_val": "1897-01-01", "src": "https://www.metmuseum.org/art/collection/search/456947", "desc": "A highly detailed interior door curtain (Sitara) of the Ka'ba, dating to the late Ottoman period (1315 AH / 1897\u201398 CE). It is made of silk, embroidered with heavy silver and silver-gilt thread with additional colored silk panels. The artifact features magnificent Thuluth script and was commissioned by Sultan Abd\u00fclhamid II.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "32-artifact/RIC-2026-0021-2026-05-17-met-museum-sitara.md"}, {"id": "RIC-2026-0147", "type": "photograph", "title": "The Holy Carpet Parade, Cairo, Egypt (1899)", "title_ar": "", "year": 1899, "raw_year_val": "1899", "src": "https://commons.wikimedia.org/wiki/File:The_Holy_Carpet_Parade,_Cairo,_Egypt_(1899)_front_-_TIMEA.jpg", "desc": "An 1899 stereograph photograph by B.L. Singley (Keystone View Company) of the Holy Carpet Parade in Cairo \u2014 the procession that escorted the Kiswa-bearing Mahmal before its departure for Mecca \u2014 showing mounted troops marching in formation through the city. Collected as a genuine late-19th-century photograph of the Mahmal-and-Kiswa procession, complementing the 1861 newspaper engraving (RIC-2026-0146) and the 1909 painting (RIC-2026-0104).", "relations": [{"id": "RIC-2026-0146", "relation": "references"}, {"id": "RIC-2026-0148", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0147-2026-06-07-holy-carpet-parade-cairo-1899-stereograph.md"}, {"id": "RIC-2026-0104", "type": "photograph", "title": "The Mahmal Procession in Cairo \u2014 painting by Ludwig Deutsch (1909)", "title_ar": "\u0645\u0648\u0643\u0628 \u0627\u0644\u0645\u062d\u0645\u0644 \u0641\u064a \u0627\u0644\u0642\u0627\u0647\u0631\u0629 \u2014 \u0644\u0648\u062d\u0629 \u0644\u0648\u062f\u0641\u064a\u063a \u062f\u0648\u064a\u062a\u0634 (1909)", "year": 1909, "raw_year_val": "1909", "src": "https://commons.wikimedia.org/wiki/File:Ludwig_Deutsch,_Mahmal_Procession_in_Cairo-1909.jpg", "desc": "An Orientalist oil painting by the Austrian-French painter Ludwig Deutsch (1909) depicting the Mahmal procession through the streets of Cairo \u2014 the festive send-off of the caravan that bore the Kiswa toward Mecca. Although a studio artwork rather than a documentary photograph, it is one of the most detailed early 20th-century visual renderings of the procession's pageantry, escort, and crowd, and is collected as a secondary visual source for the Mahmal-and-Kiswa tradition.", "relations": [{"id": "RIC-2026-0013", "relation": "references"}, {"id": "RIC-2026-0014", "relation": "references"}, {"id": "RIC-2026-0015", "relation": "references"}, {"id": "RIC-2026-0016", "relation": "references"}, {"id": "RIC-2026-0017", "relation": "references"}, {"id": "RIC-2026-0019", "relation": "references"}, {"id": "RIC-2026-0020", "relation": "references"}, {"id": "RIC-2026-0021", "relation": "references"}, {"id": "RIC-2026-0022", "relation": "references"}, {"id": "RIC-2026-0023", "relation": "references"}, {"id": "RIC-2026-0024", "relation": "references"}, {"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0026", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}, {"id": "RIC-2026-0030", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0040", "relation": "references"}, {"id": "RIC-2026-0041", "relation": "references"}, {"id": "RIC-2026-0042", "relation": "references"}, {"id": "RIC-2026-0043", "relation": "references"}, {"id": "RIC-2026-0044", "relation": "references"}, {"id": "RIC-2026-0045", "relation": "references"}, {"id": "RIC-2026-0046", "relation": "references"}, {"id": "RIC-2026-0047", "relation": "references"}, {"id": "RIC-2026-0049", "relation": "references"}, {"id": "RIC-2026-0050", "relation": "references"}, {"id": "RIC-2026-0051", "relation": "references"}, {"id": "RIC-2026-0052", "relation": "references"}, {"id": "RIC-2026-0053", "relation": "references"}, {"id": "RIC-2026-0054", "relation": "references"}, {"id": "RIC-2026-0059", "relation": "references"}, {"id": "RIC-2026-0060", "relation": "references"}, {"id": "RIC-2026-0061", "relation": "references"}, {"id": "RIC-2026-0062", "relation": "references"}, {"id": "RIC-2026-0063", "relation": "references"}, {"id": "RIC-2026-0064", "relation": "references"}, {"id": "RIC-2026-0065", "relation": "references"}, {"id": "RIC-2026-0066", "relation": "references"}, {"id": "RIC-2026-0074", "relation": "references"}, {"id": "RIC-2026-0075", "relation": "references"}, {"id": "RIC-2026-0076", "relation": "references"}, {"id": "RIC-2026-0077", "relation": "references"}, {"id": "RIC-2026-0085", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0104-2026-06-07-deutsch-mahmal-procession-cairo-1909.md"}, {"id": "RIC-2026-0145", "type": "news", "title": "Threat to Mecca \u2014 King of Hedjaz Abdicates", "title_ar": "", "year": 1924, "raw_year_val": "1924-10-04", "src": "https://trove.nla.gov.au/newspaper/article/84305795", "desc": "An October 1924 cable report (The Daily News, Perth) announcing the abdication of Sharif Hussein, King of the Hejaz, as Ibn Saud's Wahhabi forces advanced on Mecca. The 1924\u20131925 Saudi conquest of the Hejaz is the pivotal political turning point in the modern history of the Kiswa: within a few years it ended the centuries-old arrangement by which Egypt produced and delivered the Kaaba's covering, and led the new Saudi state to establish its own Kiswa manufacture. Collected as an \"old newspaper\" primary source marking the start of that transition.", "relations": [{"id": "RIC-2026-0013", "relation": "references"}, {"id": "RIC-2026-0016", "relation": "references"}, {"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0026", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0042", "relation": "references"}, {"id": "RIC-2026-0049", "relation": "references"}, {"id": "RIC-2026-0075", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0145-2026-06-07-daily-news-perth-1924-threat-to-mecca-king-of-hedjaz-abdicates.md"}, {"id": "RIC-2026-0143", "type": "news", "title": "Pilgrimage to Mecca \u2014 Wahabite Reforms", "title_ar": "", "year": 1926, "raw_year_val": "1926-11-03", "src": "https://trove.nla.gov.au/newspaper/article/3818796", "desc": "A 1926 Australian newspaper report (The Argus, Melbourne) on the reform of the Mecca pilgrimage under Ibn Saud following the Wahhabi/Saudi takeover of the Hijaz. The article dates to the exact period of the Egyptian Mahmal disputes of 1923\u20131926, when the Saudi authorities objected to the music and ceremony accompanying the Egyptian caravan that delivered the Kiswa to the Kaaba. The 1926 firing on the Mahmal escort effectively ended Egypt's centuries-old role as supplier of the Kiswa and pushed Saudi Arabia to begin manufacturing its own covering \u2014 making contemporary press coverage of the period a primary documentary source for the archive's Kiswa history.", "relations": [{"id": "RIC-2026-0013", "relation": "references"}, {"id": "RIC-2026-0016", "relation": "references"}, {"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0026", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0042", "relation": "references"}, {"id": "RIC-2026-0049", "relation": "references"}, {"id": "RIC-2026-0075", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0143-2026-06-07-argus-1926-pilgrimage-to-mecca-wahabite-reforms.md"}, {"id": "RIC-2026-0144", "type": "news", "title": "With the Faithful at Mecca", "title_ar": "", "year": 1936, "raw_year_val": "1936-03-20", "src": "https://trove.nla.gov.au/newspaper/article/144059211", "desc": "A 1936 Australian newspaper feature (Cootamundra Herald, NSW) describing the Hajj pilgrimage to Mecca \u2014 why Muslims undertake it and what they do on arrival, including the circumambulation (tawaf) of the Kaaba, the cube draped in its black Kiswa. Collected as an inter-war \"old newspaper\" account that shows how the Kaaba and its covering were described to a general English-language readership, complementing the late-19th-century photographs of the same scene held in the archive (RIC-2026-0101, RIC-2026-0102).", "relations": [{"id": "RIC-2026-0013", "relation": "references"}, {"id": "RIC-2026-0016", "relation": "references"}, {"id": "RIC-2026-0022", "relation": "references"}, {"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0026", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}, {"id": "RIC-2026-0029", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0042", "relation": "references"}, {"id": "RIC-2026-0049", "relation": "references"}, {"id": "RIC-2026-0075", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0144-2026-06-07-cootamundra-herald-1936-with-the-faithful-at-mecca.md"}, {"id": "RIC-2026-0148", "type": "photograph", "title": "Al-Mahmal procession at Rasdkhanah Square, Abbasyia, Cairo (1938)", "title_ar": "", "year": 1938, "raw_year_val": "1938", "src": "https://commons.wikimedia.org/wiki/File:Rasdkhanah_square,_Abbasyia_-_al-Mahmal_1938.jpg", "desc": "A 1938 photograph of the al-Mahmal procession passing through Rasdkhanah Square in Cairo's Abbasyia district \u2014 one of the last decades in which Egypt staged the ceremonial send-off of the Kiswa-bearing Mahmal toward Mecca before the tradition lapsed in the mid-20th century. Collected as a late, dated photographic record of the Mahmal procession, extending the archive's coverage from the 1861 engraving (RIC-2026-0146) and 1899 stereograph (RIC-2026-0147) into the 1930s.", "relations": [{"id": "RIC-2026-0146", "relation": "references"}, {"id": "RIC-2026-0147", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0028", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0148-2026-06-07-al-mahmal-rasdkhanah-square-abbasyia-cairo-1938.md"}, {"id": "RIC-2026-0035", "type": "photograph", "title": "Saudi Army vehicle outside the Grand Mosque during the 1979 siege", "title_ar": "", "year": 1979, "raw_year_val": "1979-11", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "Photograph of a Saudi Army armored vehicle in a state of alert outside the Grand Mosque during the November 1979 siege. Embedded in the Arab News retrospective on Juhayman al-Otaibi's seizure (RIC-2026-0029).", "relations": [{"id": "RIC-2026-0029", "relation": "derived-from"}, {"id": "RIC-2026-0036", "relation": "created-during"}, {"id": "RIC-2026-0039", "relation": "created-during"}], "subjects": [], "file": "34-photograph/RIC-2026-0035-2026-05-18-arabnews-juhayman-army-vehicle.md"}, {"id": "RIC-2026-0036", "type": "photograph", "title": "Saudi soldiers searching the Qaboo basement of the Grand Mosque", "title_ar": "", "year": 1979, "raw_year_val": "1979-12", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "Photograph of Saudi soldiers searching through the rubble in the Qaboo \u2014 the basement chambers of the Grand Mosque, where Juhayman's surviving insurgents retreated and were finally subdued in December 1979. Embedded in the Arab News retrospective (RIC-2026-0029).", "relations": [{"id": "RIC-2026-0029", "relation": "derived-from"}, {"id": "RIC-2026-0035", "relation": "created-during"}, {"id": "RIC-2026-0037", "relation": "created-during"}], "subjects": [], "file": "34-photograph/RIC-2026-0036-2026-05-18-arabnews-juhayman-soldiers-basement.md"}, {"id": "RIC-2026-0037", "type": "photograph", "title": "Saudi trooper in gas mask with dates seized from militants' stocks in the Qaboo", "title_ar": "", "year": 1979, "raw_year_val": "1979-12", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "Photograph of a Saudi trooper wearing a gas mask \u2014 protective gear used when CB gas was deployed to flush insurgents out of the Qaboo \u2014 holding up a basket of dates that the militants had stockpiled to sustain themselves during the week-long basement siege. Embedded in the Arab News retrospective (RIC-2026-0029).", "relations": [{"id": "RIC-2026-0029", "relation": "derived-from"}, {"id": "RIC-2026-0036", "relation": "created-during"}], "subjects": [], "file": "34-photograph/RIC-2026-0037-2026-05-18-arabnews-juhayman-trooper-dates.md"}, {"id": "RIC-2026-0038", "type": "photograph", "title": "Demonstrators outside the American Center in Rawalpindi, Pakistan, 1979", "title_ar": "", "year": 1979, "raw_year_val": "1979", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "Photograph of demonstrators outside the American Center in Rawalpindi, Pakistan, in 1979 \u2014 protesting after rumors (later proven false) of American and Israeli involvement in the Grand Mosque seizure. The image documents the international ripple effects of the siege. Embedded in the Arab News retrospective (RIC-2026-0029).", "relations": [{"id": "RIC-2026-0029", "relation": "derived-from"}], "subjects": [], "file": "34-photograph/RIC-2026-0038-2026-05-18-arabnews-juhayman-rawalpindi-protest.md"}, {"id": "RIC-2026-0016", "type": "document", "title": "The Kiswa: Its Origins and Development from Pre-Islamic Times until the End of the Mamluk Period", "title_ar": "", "year": 1988, "raw_year_val": "1988", "src": "Print Journal: Al-\u2018Us\u016br, Vol. 3, Issue 2 (1988), pp. 30\u201346", "desc": "A foundational historical text detailing the origins and evolution of the Kaaba covering from pre-Islamic times through the Mamluk period.", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0016-2026-05-17-mortel-kiswa-history.md"}, {"id": "RIC-2026-0097", "type": "photograph", "title": "Arabische kalligrafie Thuluth.jpg", "title_ar": "", "year": 1992, "raw_year_val": "1992-01-01", "src": "https://commons.wikimedia.org/wiki/File:Arabische_kalligrafie_Thuluth.jpg", "desc": "Het Thuluth-schrift werd voor het eerst ontwikkeld in de 7e eeuw ten tijde van het Omajjadische kalifaat, maar het bereikte pas aan het einde van de 9e eeuw zijn volledige ontwikkeling. Het schrift wordt gekenmerkt door gebogen letters met puntige koppen. De letters zijn met elkaar verbonden en kruisen elkaar soms, waardoor een vloeiende, cursieve stijl ontstaat met uitgebreide en vaak complexe proporties. Hoewel het zelden werd gebruikt voor het schrijven van de Heilige Koran, genoot Thuluth grote populariteit als sierschrift voor kalligrafische inscripties, titels, kopteksten en colofons. Hier staat de naam van Omar ibn al-Khattab, hij die waarheid van het valse onderscheidt. Hij was metgezel van Mohamed en werd 2e Kalief (634-644).", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0097-2026-06-07-arabische-kalligrafie-thuluth.md"}, {"id": "RIC-2026-0108", "type": "photograph", "title": "Arabic Calligraphy at Wazir Khan Mosque1.jpg", "title_ar": "", "year": 2006, "raw_year_val": "2006-10-27", "src": "https://commons.wikimedia.org/wiki/File:Arabic_Calligraphy_at_Wazir_Khan_Mosque1.jpg", "desc": "The Wazir Khan Mosque in Lahore, Pakistan, is famous for its extensive faience tile work. It was built in seven years, starting around 1634-1635 A.D., during the reign of the Mughal Emperor Shah Jehan. It was built by Shaikh Ilam-ud-din Ansari, a native of Chiniot, who rose to be the court physician to Shah Jahan and later, the Governor of Lahore. He was commonly known as Wazir Khan. (The word wazir means 'minister' in Urdu language.) The mosque is located inside the Inner City and is easiest accessed from Delhi Gate. (http://en.wikipedia.org/wiki/Wazir_Khan_Mosque)", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0108-2026-06-07-arabic-calligraphy-at-wazir-khan-mosque1.md"}, {"id": "RIC-2026-0109", "type": "photograph", "title": "Arabic Calligraphy at Wazir Khan Mosque2.jpg", "title_ar": "", "year": 2006, "raw_year_val": "2006-10-27", "src": "https://commons.wikimedia.org/wiki/File:Arabic_Calligraphy_at_Wazir_Khan_Mosque2.jpg", "desc": "The Wazir Khan Mosque in Lahore, Pakistan, is famous for its extensive faience tile work. It was built in seven years, starting around 1634-1635 A.D., during the reign of the Mughal Emperor Shah Jehan. It was built by Shaikh Ilam-ud-din Ansari, a native of Chiniot, who rose to be the court physician to Shah Jahan and later, the Governor of Lahore. He was commonly known as Wazir Khan. (The word wazir means 'minister' in Urdu language.) *The mosque is located inside the Inner City and is easiest accessed from Delhi Gate. (http://en.wikipedia.org/wiki/Wazir_Khan_Mosque)", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0109-2026-06-07-arabic-calligraphy-at-wazir-khan-mosque2.md"}, {"id": "RIC-2026-0140", "type": "photograph", "title": "Arabic Calligraphy at Wazir Khan Mosque.jpg", "title_ar": "", "year": 2006, "raw_year_val": "2006-10-27", "src": "https://commons.wikimedia.org/wiki/File:Arabic_Calligraphy_at_Wazir_Khan_Mosque.jpg", "desc": "The Wazir Khan Mosque in Lahore, Pakistan, is famous for its extensive faience tile work. It was built in seven years, starting around 1634-1635 A.D., during the reign of the Mughal Emperor Shah Jehan. It was built by Shaikh Ilam-ud-din Ansari, a native of Chiniot, who rose to be the court physician to Shah Jahan and later, the Governor of Lahore. He was commonly known as Wazir Khan. (The word wazir means 'minister' in Urdu language.) The mosque is located inside the Inner City and is easiest accessed from Delhi Gate. (http://en.wikipedia.org/wiki/Wazir_Khan_Mosque)", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0140-2026-06-07-arabic-calligraphy-at-wazir-khan-mosque.md"}, {"id": "RIC-2026-0113", "type": "photograph", "title": "MohrQum1.jpeg", "title_ar": "", "year": 2007, "raw_year_val": "2007-01-01", "src": "https://commons.wikimedia.org/wiki/File:MohrQum1.jpeg", "desc": "a Turbah or Mohr from Qom, Iran. It shows a prayer to Fatimah, daughter of the Prophet of Islam, Muhammad, and mother of the third Shi'a Imam, Husayn ibn Ali. It reads: \"Ya Fatima al-Zahra\" which translates as: \"Oh, Fatima, the Splendid One\"", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0113-2026-06-07-mohrqum1.md"}, {"id": "RIC-2026-0121", "type": "photograph", "title": "Yunus-Emre-Brunnen Wien-04.jpg", "title_ar": "", "year": 2007, "raw_year_val": "2007-08-03", "src": "https://commons.wikimedia.org/wiki/File:Yunus-Emre-Brunnen_Wien-04.jpg", "desc": "Yunus-Emre-Brunnen, in Wien-Vienna, Austria. Quran inscription, Arabic calligraphy in Naskh style, as applied art in architecture.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0121-2026-06-07-yunus-emre-brunnen-wien-04.md"}, {"id": "RIC-2026-0064", "type": "photograph", "title": "Khalili Collection Hajj Kabah curtain.jpg", "title_ar": "", "year": 2008, "raw_year_val": "2008-06-05", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_Kabah_curtain.jpg", "desc": "Curtain for Door of the Ka\u2019bah, Cairo, Egypt, 1015 AH (1606 AD)", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0064-2026-06-07-khalili-collection-hajj-kabah-curtain.md"}, {"id": "RIC-2026-0099", "type": "photograph", "title": "Calligraphy on the fourth storey, Qutb Minar.jpg", "title_ar": "", "year": 2008, "raw_year_val": "2008-09-17", "src": "https://commons.wikimedia.org/wiki/File:Calligraphy_on_the_fourth_storey,_Qutb_Minar.jpg", "desc": "Calligraphy on the fourth storey, Qutb Minar.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0099-2026-06-07-calligraphy-on-the-fourth-storey-qutb-minar.md"}, {"id": "RIC-2026-0074", "type": "photograph", "title": "Kaaba2.JPG", "title_ar": "", "year": 2011, "raw_year_val": "2011-11-28", "src": "https://commons.wikimedia.org/wiki/File:Kaaba2.JPG", "desc": "the Ka'aba in Makkah", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0074-2026-06-07-kaaba2.md"}, {"id": "RIC-2026-0048", "type": "photograph", "title": "Prophet Muhammad Name Arabic Calligraphy (with sAaws).png", "title_ar": "", "year": 2012, "raw_year_val": "2012-01-17", "src": "https://commons.wikimedia.org/wiki/File:Prophet_Muhammad_Name_Arabic_Calligraphy_(with_sAaws).png", "desc": "Thuluth Script Arabic Calligraphy od Proohet Muhammad's name (Muhammad) with Salla Allahu Aleyhi Wa Sallam.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0048-2026-06-07-prophet-muhammad-name-arabic-calligraphy-with-saaw.md"}, {"id": "RIC-2026-0131", "type": "photograph", "title": "\u0627\u0633\u0645 \u0623\u064a\u0645\u0646 \u0630\u0648 \u0627\u0644\u063a\u0646\u0649 \u0628\u062e\u0637 \u0639\u062b\u0645\u0627\u0646 \u0637\u0647 \u062b\u0644\u062b \u0633\u0637\u0631.jpg", "title_ar": "", "year": 2012, "raw_year_val": "2012-06-13", "src": "https://commons.wikimedia.org/wiki/File:%D8%A7%D8%B3%D9%85_%D8%A3%D9%8A%D9%85%D9%86_%D8%B0%D9%88_%D8%A7%D9%84%D8%BA%D9%86%D9%89_%D8%A8%D8%AE%D8%B7_%D8%B9%D8%AB%D9%85%D8%A7%D9%86_%D8%B7%D9%87_%D8%AB%D9%84%D8%AB_%D8%B3%D8%B7%D8%B1.jpg", "desc": "\u0627\u0633\u0645 \u0627\u0644\u0643\u0627\u062a\u0628 \u0623\u064a\u0645\u0646 \u0630\u0648 \u0627\u0644\u063a\u0646\u0649 \u0645\u062f\u064a\u0631 \u062f\u0627\u0631 \u0627\u0644\u0623\u0644\u0648\u0643\u0629 \u0644\u0644\u0646\u0634\u0631 \u0628\u062e\u0637 \u062e\u0637\u0627\u0637 \u0627\u0644\u0645\u0635\u062d\u0641 \u0627\u0644\u0634\u0631\u064a\u0641 \u0639\u062b\u0645\u0627\u0646 \u0637\u0647 \u0628\u062e\u0637 \u0627\u0644\u062b\u0644\u062b", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0131-2026-06-07-photograph.md"}, {"id": "RIC-2026-0134", "type": "photograph", "title": "\u0627\u0633\u0645 \u0623\u064a\u0645\u0646 \u0630\u0648 \u0627\u0644\u063a\u0646\u0649 \u0628\u062e\u0637 \u0639\u062b\u0645\u0627\u0646 \u0637\u0647 \u062b\u0644\u062b.jpg", "title_ar": "", "year": 2012, "raw_year_val": "2012-06-13", "src": "https://commons.wikimedia.org/wiki/File:%D8%A7%D8%B3%D9%85_%D8%A3%D9%8A%D9%85%D9%86_%D8%B0%D9%88_%D8%A7%D9%84%D8%BA%D9%86%D9%89_%D8%A8%D8%AE%D8%B7_%D8%B9%D8%AB%D9%85%D8%A7%D9%86_%D8%B7%D9%87_%D8%AB%D9%84%D8%AB.jpg", "desc": "\u0627\u0633\u0645 \u0627\u0644\u0643\u0627\u062a\u0628 \u0623\u064a\u0645\u0646 \u0630\u0648 \u0627\u0644\u063a\u0646\u0649 \u0628\u062e\u0637 \u062e\u0637\u0627\u0637 \u0627\u0644\u0645\u0635\u062d\u0641 \u0627\u0644\u0634\u0631\u064a\u0641 \u0639\u062b\u0645\u0627\u0646 \u0637\u0647 \u0628\u062e\u0637 \u0627\u0644\u062b\u0644\u062b", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0134-2026-06-07-photograph.md"}, {"id": "RIC-2026-0075", "type": "photograph", "title": "National Museum of Ethnology, Osaka - Kiswa - Mecca city in Saudi Arabia - Used in 1966-67 (A.H. 1386).jpg", "title_ar": "", "year": 2013, "raw_year_val": "2013-12-27", "src": "https://commons.wikimedia.org/wiki/File:National_Museum_of_Ethnology,_Osaka_-_Kiswa_-_Mecca_city_in_Saudi_Arabia_-_Used_in_1966-67_(A.H._1386).jpg", "desc": "\u56fd\u7acb\u6c11\u65cf\u5b66\u535a\u7269\u9928\uff08\u5927\u962a\uff09 \u30ad\u30b9\u30ef\uff08\u30b5\u30a6\u30b8\u30a2\u30e9\u30d3\u30a2\u3001\u30e1\u30c3\u30ab\u30011966-67\u5e74\uff1c\u30a4\u30b9\u30e9\u30fc\u30e0\u66a6 1386\u5e74\uff1e\u4f7f\u7528\uff09", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0075-2026-06-07-national-museum-of-ethnology-osaka-kiswa-mecca-cit.md"}, {"id": "RIC-2026-0115", "type": "photograph", "title": "Alanya Museum Seljuk calligraphy 8009.jpg", "title_ar": "", "year": 2013, "raw_year_val": "2013-03-12", "src": "https://commons.wikimedia.org/wiki/File:Alanya_Museum_Seljuk_calligraphy_8009.jpg", "desc": "Inscription from Alanya Castle, Seljuk 1232. This is probably an inscription from the citadel, written in Thuluth calligraphy. \u201cThe (greatest) sultan Ala\u2019\u00fcn-D\u00fcnya ve\u2019d(in, father oif victory, Keykubad) son of Keyh\u00fcsrev son of Kili\u00e7 A(rslan \u2026) in the year 629\u201d", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0115-2026-06-07-alanya-museum-seljuk-calligraphy-8009.md"}, {"id": "RIC-2026-0116", "type": "photograph", "title": "Alanya Museum Seljuk calligraphy 8014.jpg", "title_ar": "", "year": 2013, "raw_year_val": "2013-03-12", "src": "https://commons.wikimedia.org/wiki/File:Alanya_Museum_Seljuk_calligraphy_8014.jpg", "desc": "Inscription from Alanya Castle, Seljuk, 1226. \u201cThe great sultan, the pinnacle of religion and state, father of victory, Keykubad son of Keyh\u00fcsrev, ordered the construction of this blessed tower in the year 623\u201d", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0116-2026-06-07-alanya-museum-seljuk-calligraphy-8014.md"}, {"id": "RIC-2026-0118", "type": "photograph", "title": "Alanya Museum Seljuk calligraphy 8007.jpg", "title_ar": "", "year": 2013, "raw_year_val": "2013-03-12", "src": "https://commons.wikimedia.org/wiki/File:Alanya_Museum_Seljuk_calligraphy_8007.jpg", "desc": "This is a tower inscription, from the Seljuk period (1228), found in the Alanya castle. It was written in a single line with stacked words. \u201cThe tower was constructed in the year 625\u201d.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0118-2026-06-07-alanya-museum-seljuk-calligraphy-8007.md"}, {"id": "RIC-2026-0122", "type": "photograph", "title": "Alanya Museum Seljuk calligraphy 7999.jpg", "title_ar": "", "year": 2013, "raw_year_val": "2013-03-12", "src": "https://commons.wikimedia.org/wiki/File:Alanya_Museum_Seljuk_calligraphy_7999.jpg", "desc": "Inscription from Alanya, 1504 (Karaman period), from the Barak Baba Tomb, \u201cDeceased, donated, martyr, in need of mercy, Barak the son of Ibrahim year 909\u201d.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0122-2026-06-07-alanya-museum-seljuk-calligraphy-7999.md"}, {"id": "RIC-2026-0123", "type": "photograph", "title": "Alanya Museum Seljuk calligraphy 8013.jpg", "title_ar": "", "year": 2013, "raw_year_val": "2013-03-12", "src": "https://commons.wikimedia.org/wiki/File:Alanya_Museum_Seljuk_calligraphy_8013.jpg", "desc": "Inscription from Cikcilli Hac\u0131 Baba Cemetery. Period: Seljuk. This inscription belongs to a monument erected by Alaeddin Keykubad\u2019s son Sultan Giyaseddin Keyh\u00fcsrev II. \u201cThe greatest sultan Giyaseddin, \u2026 father of victory, Keyh\u00fcsrev-son of Keykubad\u2026\u201d", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0123-2026-06-07-alanya-museum-seljuk-calligraphy-8013.md"}, {"id": "RIC-2026-0127", "type": "photograph", "title": "Alanya Museum Seljuk calligraphy 8005.jpg", "title_ar": "", "year": 2013, "raw_year_val": "2013-03-12", "src": "https://commons.wikimedia.org/wiki/File:Alanya_Museum_Seljuk_calligraphy_8005.jpg", "desc": "Alanya Museum Seljuk calligraphy 8005", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0127-2026-06-07-alanya-museum-seljuk-calligraphy-8005.md"}, {"id": "RIC-2026-0114", "type": "photograph", "title": "FountainAhmedIII\u00dcsk\u00fcdar08.JPG", "title_ar": "", "year": 2014, "raw_year_val": "2014-05-26", "src": "https://commons.wikimedia.org/wiki/File:FountainAhmedIII%C3%9Csk%C3%BCdar08.JPG", "desc": "Inscript by Sultan Ahmed III and Grand Vizier Nev\u015fehirli Damat Ibrahim Pasha on the main face of the Fountain of Ahmed III in \u00dcsk\u00fcdar, Istanbul", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0114-2026-06-07-fountainahmediii-sk-dar08.md"}, {"id": "RIC-2026-0043", "type": "photograph", "title": "Kiswah, Kaaba - 7 May 2016.jpg", "title_ar": "", "year": 2016, "raw_year_val": "2016-05-07", "src": "https://commons.wikimedia.org/wiki/File:Kiswah,_Kaaba_-_7_May_2016.jpg", "desc": "Kiswah, Kaaba - 7 May 2016", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0043-2026-06-07-kiswah-kaaba-7-may-2016.md"}, {"id": "RIC-2026-0050", "type": "photograph", "title": "Kiswah, Kaaba - 7 May 2016 (cropped-01).jpg", "title_ar": "", "year": 2016, "raw_year_val": "2016-05-07", "src": "https://commons.wikimedia.org/wiki/File:Kiswah,_Kaaba_-_7_May_2016_(cropped-01).jpg", "desc": "Kiswah, Kaaba - 7 May 2016", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0050-2026-06-07-kiswah-kaaba-7-may-2016-cropped-01.md"}, {"id": "RIC-2026-0052", "type": "photograph", "title": "Kiswah, Kaaba - 7 May 2016.jpg", "title_ar": "", "year": 2016, "raw_year_val": "2016-05-07", "src": "https://commons.wikimedia.org/wiki/File:Kiswah,_Kaaba_-_7_May_2016.jpg", "desc": "Kiswah, Kaaba - 7 May 2016", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0052-2026-06-07-kiswah-kaaba-7-may-2016.md"}, {"id": "RIC-2026-0053", "type": "photograph", "title": "Kiswah of the Golden Door of Kaaba - 2016.jpg", "title_ar": "", "year": 2016, "raw_year_val": "2016-05-07", "src": "https://commons.wikimedia.org/wiki/File:Kiswah_of_the_Golden_Door_of_Kaaba_-_2016.jpg", "desc": "Kiswah of the Golden Door of Kaaba - 2016", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0053-2026-06-07-kiswah-of-the-golden-door-of-kaaba-2016.md"}, {"id": "RIC-2026-0028", "type": "news", "title": "The Egyptian legacy of producing the Kiswa", "title_ar": "", "year": 2017, "raw_year_val": "2017-08-31", "src": "https://www.egypttoday.com/Article/4/20431/The-Egyptian-legacy-of-producing-the-Kiswa", "desc": "A historical retrospective news article published by Egypt Today. It covers the history of Egypt's role in producing the Kiswa of the Kaaba, starting from the era of the Omar ibn al-Khattab caliphate due to the high quality of Egyptian textiles, through the Fatimid era when Egypt became the official producer. The article details the grand annual \"Mahmal\" caravan led by the camel Nabeel, the establishment of the dedicated Dar al-Khoronfosh workshop in Cairo in 1233 AH (early 19th century), and the cessation of production in 1962 due to political tensions between Egypt and Saudi Arabia. It also highlights modern institutional preservation, including the skeleton of the camel Nabeel at Giza's Manial Palace and historical Kiswa pieces in the Egyptian Textile Museum.", "relations": [], "subjects": [], "file": "33-news/RIC-2026-0028-2026-05-17-egypttoday-kiswa-legacy.md"}, {"id": "RIC-2026-0035", "type": "news", "title": "The Saudi factory that stitches the Kaaba's gold-laced cover", "title_ar": "", "year": 2017, "raw_year_val": "2017-08-27", "src": "https://www.thenationalnews.com/gulf-news/saudi-arabia/2017/08/27/the-saudi-factory-that-stitches-the-kaabas-gold-laced-cover/", "desc": "A feature from The National detailing the manufacturing process of the Kiswa in Mecca, highlighting the materials imported from Italy and Germany, the 6 million USD cost, and the generational craftsmanship involved in embroidering Quranic verses in gold and silver.", "relations": [{"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0035-2026-06-03-thenationalnews-saudi-factory.md"}, {"id": "RIC-2026-0044", "type": "photograph", "title": "Ulu Camii - Kaaba Curtain - Kabe \u00d6rt\u00fcs\u00fc (2).jpg", "title_ar": "", "year": 2017, "raw_year_val": "2017-11-26", "src": "https://commons.wikimedia.org/wiki/File:Ulu_Camii_-_Kaaba_Curtain_-_Kabe_%C3%96rt%C3%BCs%C3%BC_(2).jpg", "desc": "The Mamluk Kaaba Curtain in the Bursa Grand Mosque, Turkey.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0044-2026-06-07-ulu-camii-kaaba-curtain-kabe-rt-s-2.md"}, {"id": "RIC-2026-0054", "type": "photograph", "title": "Ulu Camii - Kaaba Curtain - Kabe \u00d6rt\u00fcs\u00fc (5).jpg", "title_ar": "", "year": 2017, "raw_year_val": "2017-11-29", "src": "https://commons.wikimedia.org/wiki/File:Ulu_Camii_-_Kaaba_Curtain_-_Kabe_%C3%96rt%C3%BCs%C3%BC_(5).jpg", "desc": "This is an information panel in Turkish, available beside The Mamluk Kaaba Curtain in the Bursa Grand Mosque, Turkey.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0054-2026-06-07-ulu-camii-kaaba-curtain-kabe-rt-s-5.md"}, {"id": "RIC-2026-0055", "type": "photograph", "title": "Ulu Camii - Kaaba Curtain - Kabe \u00d6rt\u00fcs\u00fc (2).jpg", "title_ar": "", "year": 2017, "raw_year_val": "2017-11-26", "src": "https://commons.wikimedia.org/wiki/File:Ulu_Camii_-_Kaaba_Curtain_-_Kabe_%C3%96rt%C3%BCs%C3%BC_(2).jpg", "desc": "The Mamluk Kaaba Curtain in the Bursa Grand Mosque, Turkey.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0055-2026-06-07-ulu-camii-kaaba-curtain-kabe-rt-s-2.md"}, {"id": "RIC-2026-0056", "type": "photograph", "title": "Ulu Camii - Kaaba Curtain - Kabe \u00d6rt\u00fcs\u00fc (3).jpg", "title_ar": "", "year": 2017, "raw_year_val": "2017-11-26", "src": "https://commons.wikimedia.org/wiki/File:Ulu_Camii_-_Kaaba_Curtain_-_Kabe_%C3%96rt%C3%BCs%C3%BC_(3).jpg", "desc": "The Mamluk Kaaba Curtain in the Bursa Grand Mosque, Turkey.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0056-2026-06-07-ulu-camii-kaaba-curtain-kabe-rt-s-3.md"}, {"id": "RIC-2026-0057", "type": "photograph", "title": "Ulu Camii - Kaaba Curtain - Kabe \u00d6rt\u00fcs\u00fc (4).jpg", "title_ar": "", "year": 2017, "raw_year_val": "2017-11-26", "src": "https://commons.wikimedia.org/wiki/File:Ulu_Camii_-_Kaaba_Curtain_-_Kabe_%C3%96rt%C3%BCs%C3%BC_(4).jpg", "desc": "The Mamluk Kaaba Curtain in the Bursa Grand Mosque, Turkey.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0057-2026-06-07-ulu-camii-kaaba-curtain-kabe-rt-s-4.md"}, {"id": "RIC-2026-0058", "type": "photograph", "title": "Ulu Camii - Kaaba Curtain - Kabe \u00d6rt\u00fcs\u00fc (1).jpg", "title_ar": "", "year": 2017, "raw_year_val": "2017-11-26", "src": "https://commons.wikimedia.org/wiki/File:Ulu_Camii_-_Kaaba_Curtain_-_Kabe_%C3%96rt%C3%BCs%C3%BC_(1).jpg", "desc": "The Mamluk Kaaba Curtain in the Bursa Grand Mosque, Turkey.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0058-2026-06-07-ulu-camii-kaaba-curtain-kabe-rt-s-1.md"}, {"id": "RIC-2026-0119", "type": "photograph", "title": "\u0636\u064a\u0627\u0621 \u0627\u0644\u062f\u064a\u0646 \u0627\u0644\u0645\u0642\u062f\u0633\u064a.png", "title_ar": "", "year": 2017, "raw_year_val": "2017-09-21", "src": "https://commons.wikimedia.org/wiki/File:%D8%B6%D9%8A%D8%A7%D8%A1_%D8%A7%D9%84%D8%AF%D9%8A%D9%86_%D8%A7%D9%84%D9%85%D9%82%D8%AF%D8%B3%D9%8A.png", "desc": "\u0627\u0633\u0645 \u0636\u064a\u0627\u0621 \u0627\u0644\u062f\u064a\u0646 \u0627\u0644\u0645\u0642\u062f\u0633\u064a \u0645\u0646\u0642\u0648\u0634 \u0628\u062e\u0637 \u0627\u0644\u062b\u0644\u062b", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0119-2026-06-07-photograph.md"}, {"id": "RIC-2026-0047", "type": "photograph", "title": "\u0639\u064a\u062f\u0643\u0645 \u0645\u0628\u0627\u0631\u0643.png", "title_ar": "", "year": 2018, "raw_year_val": "2018-06-14", "src": "https://commons.wikimedia.org/wiki/File:%D8%B9%D9%8A%D8%AF%D9%83%D9%85_%D9%85%D8%A8%D8%A7%D8%B1%D9%83.png", "desc": "\u0643\u062a\u0627\u0628\u0629 \u0639\u0631\u0628\u064a\u0629 \u0628\u062e\u0637 \u0627\u0644\u062b\u0644\u062b \u0644\u062a\u0647\u0646\u0626\u0629 \u0627\u0644\u0639\u064a\u062f", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0047-2026-06-07-photograph.md"}, {"id": "RIC-2026-0090", "type": "photograph", "title": "\u0639\u0644\u06cc\u0631\u0636\u0627 \u0645\u062d\u0628\u06cc \u0634\u06cc\u062e\u0644\u0631\u06cc.jpg", "title_ar": "", "year": 2018, "raw_year_val": "2018-02-18", "src": "https://commons.wikimedia.org/wiki/File:%D8%B9%D9%84%DB%8C%D8%B1%D8%B6%D8%A7_%D9%85%D8%AD%D8%A8%DB%8C_%D8%B4%DB%8C%D8%AE%D9%84%D8%B1%DB%8C.jpg", "desc": "\u0627\u0632 \u0622\u062b\u0627\u0631 \u062e\u0637 \u062b\u0644\u062b \u0627\u0633\u062a\u0627\u062f \u0639\u0644\u06cc\u0631\u0636\u0627 \u0645\u062d\u0628\u06cc \u0634\u06cc\u062e\u0644\u0631\u06cc \u062a\u06a9\u0646\u06cc\u06a9 \u0637\u0644\u0627\u06cc 24 \u0639\u06cc\u0627\u0631 \u0631\u0648\u06cc \u06a9\u0627\u063a\u0630 \u062f\u0633\u062a \u0633\u0627\u0632", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0090-2026-06-07-photograph.md"}, {"id": "RIC-2026-0139", "type": "photograph", "title": "\u0628\u0633\u0645 \u0627\u0644\u0644\u0647 \u0627\u0644\u0631\u062d\u0645\u0646 \u0627\u0644\u0631\u062d\u064a\u0645.png", "title_ar": "", "year": 2018, "raw_year_val": "2018-05-21", "src": "https://commons.wikimedia.org/wiki/File:%D8%A8%D8%B3%D9%85_%D8%A7%D9%84%D9%84%D9%87_%D8%A7%D9%84%D8%B1%D8%AD%D9%85%D9%86_%D8%A7%D9%84%D8%B1%D8%AD%D9%8A%D9%85.png", "desc": "Bassmalah in thulut style.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0139-2026-06-07-photograph.md"}, {"id": "RIC-2026-0025", "type": "news", "title": "Steeped in history: The Kaaba's cover Kiswa", "title_ar": "", "year": 2019, "raw_year_val": "2019-08-09", "src": "https://www.arabnews.com/node/1533831/saudi-arabia", "desc": "A retrospective news feature by Arab News covering the entire history of the Kiswa (Ka'aba covering) from the early Islamic period through the modern Saudi era. Documents the transition of Kiswa production from Egypt to Saudi Arabia, including the centuries-long Egyptian role at Tannis Island and Cairo's Dar Al-Khoronfosh workshop, and the 1926 establishment of the Saudi factory.", "relations": [{"id": "RIC-2026-0013", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0030", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0025-2026-05-17-arabnews-kiswa-history.md"}, {"id": "RIC-2026-0029", "type": "news", "title": "Juhayman: 40 years on", "title_ar": "", "year": 2019, "raw_year_val": "2019-11-20", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "A comprehensive, multi-chapter investigative retrospective news feature by Arab News detailing the 1979 seizure of the Grand Mosque in Makkah by Juhayman al-Otaibi and his armed religious extremist group. It describes how the group smuggled weapons in coffins, locked inside 100,000 worshippers, and claimed Mohammed Al-Qahtani was the Mahdi. It outlines the subsequent two-week bloody siege, the fatwa allowing military force inside the Haram, the armored personnel carriers entering the Safa-Marwa gallery, the final room-to-room struggle in the basement, the executions of the perpetrators, and the profound sociological impact of the event, which halted Saudi Arabia's social liberalization for four decades.", "relations": [{"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0034", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0036", "relation": "references"}, {"id": "RIC-2026-0037", "relation": "references"}, {"id": "RIC-2026-0038", "relation": "references"}, {"id": "RIC-2026-0039", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0029-2026-05-17-arabnews-juhayman-siege.md"}, {"id": "RIC-2026-0030", "type": "photograph", "title": "Kiswa with gold thread embroidery \u2014 Arab News header", "title_ar": "", "year": 2019, "raw_year_val": "2019-07-31", "src": "https://www.arabnews.com/node/1533831/saudi-arabia", "desc": "Header photograph from the Arab News feature \"Steeped in history: The Kaaba's cover Kiswa.\" Shows the black silk Kiswa with ornate gold and silver thread Thuluth calligraphy of Qur'anic verses running across the Kaaba's belt (Hizam). Extracted as the visual anchor image accompanying the news article RIC-2026-0025.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0030-2026-05-18-arabnews-kiswa-header.md"}, {"id": "RIC-2026-0105", "type": "photograph", "title": "Idris, prophet (calligraphic, transparent background).png", "title_ar": "", "year": 2019, "raw_year_val": "2019-06-13", "src": "https://commons.wikimedia.org/wiki/File:Idris,_prophet_(calligraphic,_transparent_background).png", "desc": "\u0627\u062f\u0631\u06cc\u0633 \u0639\u0644\u06cc\u06c1 \u0627\u0644\u0633\u0644\u0627\u0645", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0105-2026-06-07-idris-prophet-calligraphic-transparent-background.md"}, {"id": "RIC-2026-0106", "type": "photograph", "title": "Saleh, prophet (calligraphic, transparent background).png", "title_ar": "", "year": 2019, "raw_year_val": "2019-06-13", "src": "https://commons.wikimedia.org/wiki/File:Saleh,_prophet_(calligraphic,_transparent_background).png", "desc": "\u0635\u0627\u0644\u062d \u0639\u0644\u06cc\u06c1 \u0627\u0644\u0635\u0644\u0648\u06c3 \u0648\u0627\u0644\u0633\u0644\u0627\u0645", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0106-2026-06-07-saleh-prophet-calligraphic-transparent-background.md"}, {"id": "RIC-2026-0107", "type": "photograph", "title": "Lut, prophet (calligraphic, transparent background).png", "title_ar": "", "year": 2019, "raw_year_val": "2019-06-13", "src": "https://commons.wikimedia.org/wiki/File:Lut,_prophet_(calligraphic,_transparent_background).png", "desc": "\u0644\u0648\u0637 \u0639\u0644\u06cc\u06c1 \u0627\u0644\u0633\u0644\u0627\u0645", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0107-2026-06-07-lut-prophet-calligraphic-transparent-background.md"}, {"id": "RIC-2026-0110", "type": "photograph", "title": "Ibn Jurayj (calligraphic, transparent background).png", "title_ar": "", "year": 2019, "raw_year_val": "2019-06-13", "src": "https://commons.wikimedia.org/wiki/File:Ibn_Jurayj_(calligraphic,_transparent_background).png", "desc": "\u0627\u0628\u0646 \u062c\u0631\u06cc\u062c", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0110-2026-06-07-ibn-jurayj-calligraphic-transparent-background.md"}, {"id": "RIC-2026-0141", "type": "photograph", "title": "Shu'ba Ibn al-\u1e24ajj\u0101j (calligraphic, transparent background).png", "title_ar": "", "year": 2019, "raw_year_val": "2019-06-13", "src": "https://commons.wikimedia.org/wiki/File:Shu%27ba_Ibn_al-%E1%B8%A4ajj%C4%81j_(calligraphic,_transparent_background).png", "desc": "\u0634\u0639\u0628\u06c1 \u0628\u0646 \u062d\u062c\u0627\u062c", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0141-2026-06-07-shu-ba-ibn-al-ajj-j-calligraphic-transparent-backg.md"}, {"id": "RIC-2026-0093", "type": "photograph", "title": "Al-rum-30-47-thuluth-02.jpg", "title_ar": "", "year": 2020, "raw_year_val": "2020-11-08", "src": "https://commons.wikimedia.org/wiki/File:Al-rum-30-47-thuluth-02.jpg", "desc": "\u06be\u06d5\u0642\u0649\u0642\u0649 \u0645\u06c7\u0645\u0649\u0646\u0644\u06d5\u0631\u06af\u06d5 \u064a\u0627\u0631\u062f\u06d5\u0645 \u0628\u0649\u0631\u0649\u0634 \u0628\u0649\u0632\u0646\u0649\u06ad \u0628\u06c7\u0631\u0686\u0649\u0645\u0649\u0632", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0093-2026-06-07-al-rum-30-47-thuluth-02.md"}, {"id": "RIC-2026-0009", "type": "unesco-inscription", "title": "Arabic calligraphy: knowledge, skills and practices", "title_ar": "", "year": 2021, "raw_year_val": "2021-12-15", "src": "https://ich.unesco.org/en/RL/arabic-calligraphy-01718", "desc": "Official inscription page of Arabic calligraphy on the UNESCO Representative List of the Intangible Cultural Heritage of Humanity (Ref 01718).", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0009-2026-05-10-unesco-arabic-calligraphy.md"}, {"id": "RIC-2026-0011", "type": "document", "title": "Arabic calligraphy: knowledge, skills and practices", "title_ar": "", "year": 2021, "raw_year_val": "2021-12-15", "src": "https://ich.unesco.org/en/RL/arabic-calligraphy-knowledge-skills-and-practices-01718", "desc": "Official inscription page of Arabic calligraphy on the UNESCO Representative List of the Intangible Cultural Heritage of Humanity (Ref 01718).", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0011-2026-05-17-unesco-calligraphy.md"}, {"id": "RIC-2026-0015", "type": "document", "title": "The Aesthetics and Greatness of the Kiswah of the Kaaba in the Saudi Era", "title_ar": "", "year": 2021, "raw_year_val": "2021", "src": "https://jurnalumran.utm.my/index.php/umran/article/view/448", "desc": "An academic paper discussing the artistic quality, specifically the Thuluth script, and the spiritual dimensions of modern Kiswa production.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "31-document/RIC-2026-0015-2026-05-17-umran-kiswah-aesthetics.md"}, {"id": "RIC-2026-0038", "type": "document", "title": "The Aesthetics and Greatness of the Kiswah of the Kaaba in the Saudi Era", "title_ar": "", "year": 2021, "raw_year_val": "2021-02-01", "src": "https://doi.org/10.11113/umran2021.8n1.448", "desc": "A comprehensive academic paper from UMRAN (International Journal of Islamic and Civilizational Studies) exploring the aesthetic, spiritual, and calligraphic dimensions of the Kiswah during the Saudi era, with a focus on Thuluth script.", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0038-2026-06-03-umran-aesthetics-kiswah.md"}, {"id": "RIC-2026-0059", "type": "photograph", "title": "Kiswah fragment, Rarities of Muslim culture (2021-07-06) 03.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-06", "src": "https://commons.wikimedia.org/wiki/File:Kiswah_fragment,_Rarities_of_Muslim_culture_(2021-07-06)_03.jpg", "desc": "\u041a\u0438\u0441\u0432\u0430, \u0444\u0440\u0430\u0433\u043c\u0435\u043d\u0442. \u041e\u0441\u043c\u0430\u043d\u0441\u043a\u0430\u044f \u0438\u043c\u043f\u0435\u0440\u0438\u044f, \u0432\u0442\u043e\u0440. \u043f\u043e\u043b. XIX \u0432. \u0428\u0451\u043b\u043a, \u043b\u0430\u043c\u043f\u0430\u0441\u043d\u043e\u0435 \u043f\u043b\u0435\u0442\u0435\u043d\u0438\u0435 \u043f\u043e \u0430\u0442\u043b\u0430\u0441\u043d\u043e\u0439 \u043e\u0441\u043d\u043e\u0432\u0435, \u043c\u0443\u0430\u0440\u043e\u0432\u044b\u0439 \u0440\u0438\u0441\u0443\u043d\u043e\u043a \u0441 \u043d\u0430\u0434\u043f\u0438\u0441\u044f\u043c\u0438 \u0438\u0437 \u0448\u0430\u0445\u0430\u0434\u044b. \u0412\u044b\u0441\u0442\u0430\u0432\u043a\u0430 \u00ab\u0420\u0430\u0440\u0438\u0442\u0435\u0442\u044b \u043c\u0443\u0441\u0443\u043b\u044c\u043c\u0430\u043d\u0441\u043a\u043e\u0439 \u043a\u0443\u043b\u044c\u0442\u0443\u0440\u044b\u00bb, \u041d\u0430\u0446\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u044b\u0439 \u043c\u0443\u0437\u0435\u0439 \u0420\u0435\u0441\u043f\u0443\u0431\u043b\u0438\u043a\u0438 \u0422\u0430\u0442\u0430\u0440\u0441\u0442\u0430\u043d.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0059-2026-06-07-kiswah-fragment-rarities-of-muslim-culture-2021-07.md"}, {"id": "RIC-2026-0060", "type": "photograph", "title": "Kiswah fragment, Rarities of Muslim culture (2021-07-06) 02.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-06", "src": "https://commons.wikimedia.org/wiki/File:Kiswah_fragment,_Rarities_of_Muslim_culture_(2021-07-06)_02.jpg", "desc": "\u041a\u0438\u0441\u0432\u0430, \u0444\u0440\u0430\u0433\u043c\u0435\u043d\u0442. \u041e\u0441\u043c\u0430\u043d\u0441\u043a\u0430\u044f \u0438\u043c\u043f\u0435\u0440\u0438\u044f, \u0432\u0442\u043e\u0440. \u043f\u043e\u043b. XIX \u0432. \u0428\u0451\u043b\u043a, \u043b\u0430\u043c\u043f\u0430\u0441\u043d\u043e\u0435 \u043f\u043b\u0435\u0442\u0435\u043d\u0438\u0435 \u043f\u043e \u0430\u0442\u043b\u0430\u0441\u043d\u043e\u0439 \u043e\u0441\u043d\u043e\u0432\u0435, \u043c\u0443\u0430\u0440\u043e\u0432\u044b\u0439 \u0440\u0438\u0441\u0443\u043d\u043e\u043a \u0441 \u043d\u0430\u0434\u043f\u0438\u0441\u044f\u043c\u0438 \u0438\u0437 \u0448\u0430\u0445\u0430\u0434\u044b. \u0412\u044b\u0441\u0442\u0430\u0432\u043a\u0430 \u00ab\u0420\u0430\u0440\u0438\u0442\u0435\u0442\u044b \u043c\u0443\u0441\u0443\u043b\u044c\u043c\u0430\u043d\u0441\u043a\u043e\u0439 \u043a\u0443\u043b\u044c\u0442\u0443\u0440\u044b\u00bb, \u041d\u0430\u0446\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u044b\u0439 \u043c\u0443\u0437\u0435\u0439 \u0420\u0435\u0441\u043f\u0443\u0431\u043b\u0438\u043a\u0438 \u0422\u0430\u0442\u0430\u0440\u0441\u0442\u0430\u043d.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0060-2026-06-07-kiswah-fragment-rarities-of-muslim-culture-2021-07.md"}, {"id": "RIC-2026-0061", "type": "photograph", "title": "Kiswah fragment, Rarities of Muslim culture (2021-07-06) 04.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-06", "src": "https://commons.wikimedia.org/wiki/File:Kiswah_fragment,_Rarities_of_Muslim_culture_(2021-07-06)_04.jpg", "desc": "\u041a\u0438\u0441\u0432\u0430, \u0444\u0440\u0430\u0433\u043c\u0435\u043d\u0442. \u041e\u0441\u043c\u0430\u043d\u0441\u043a\u0430\u044f \u0438\u043c\u043f\u0435\u0440\u0438\u044f, \u0432\u0442\u043e\u0440. \u043f\u043e\u043b. XIX \u0432. \u0428\u0451\u043b\u043a, \u043b\u0430\u043c\u043f\u0430\u0441\u043d\u043e\u0435 \u043f\u043b\u0435\u0442\u0435\u043d\u0438\u0435 \u043f\u043e \u0430\u0442\u043b\u0430\u0441\u043d\u043e\u0439 \u043e\u0441\u043d\u043e\u0432\u0435, \u043c\u0443\u0430\u0440\u043e\u0432\u044b\u0439 \u0440\u0438\u0441\u0443\u043d\u043e\u043a \u0441 \u043d\u0430\u0434\u043f\u0438\u0441\u044f\u043c\u0438 \u0438\u0437 \u0448\u0430\u0445\u0430\u0434\u044b. \u0412\u044b\u0441\u0442\u0430\u0432\u043a\u0430 \u00ab\u0420\u0430\u0440\u0438\u0442\u0435\u0442\u044b \u043c\u0443\u0441\u0443\u043b\u044c\u043c\u0430\u043d\u0441\u043a\u043e\u0439 \u043a\u0443\u043b\u044c\u0442\u0443\u0440\u044b\u00bb, \u041d\u0430\u0446\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u044b\u0439 \u043c\u0443\u0437\u0435\u0439 \u0420\u0435\u0441\u043f\u0443\u0431\u043b\u0438\u043a\u0438 \u0422\u0430\u0442\u0430\u0440\u0441\u0442\u0430\u043d.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0061-2026-06-07-kiswah-fragment-rarities-of-muslim-culture-2021-07.md"}, {"id": "RIC-2026-0062", "type": "photograph", "title": "Kiswah fragment, Rarities of Muslim culture (2021-07-06) 01.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-06", "src": "https://commons.wikimedia.org/wiki/File:Kiswah_fragment,_Rarities_of_Muslim_culture_(2021-07-06)_01.jpg", "desc": "\u041a\u0438\u0441\u0432\u0430, \u0444\u0440\u0430\u0433\u043c\u0435\u043d\u0442. \u041e\u0441\u043c\u0430\u043d\u0441\u043a\u0430\u044f \u0438\u043c\u043f\u0435\u0440\u0438\u044f, \u0432\u0442\u043e\u0440. \u043f\u043e\u043b. XIX \u0432. \u0428\u0451\u043b\u043a, \u043b\u0430\u043c\u043f\u0430\u0441\u043d\u043e\u0435 \u043f\u043b\u0435\u0442\u0435\u043d\u0438\u0435 \u043f\u043e \u0430\u0442\u043b\u0430\u0441\u043d\u043e\u0439 \u043e\u0441\u043d\u043e\u0432\u0435, \u043c\u0443\u0430\u0440\u043e\u0432\u044b\u0439 \u0440\u0438\u0441\u0443\u043d\u043e\u043a \u0441 \u043d\u0430\u0434\u043f\u0438\u0441\u044f\u043c\u0438 \u0438\u0437 \u0448\u0430\u0445\u0430\u0434\u044b. \u0412\u044b\u0441\u0442\u0430\u0432\u043a\u0430 \u00ab\u0420\u0430\u0440\u0438\u0442\u0435\u0442\u044b \u043c\u0443\u0441\u0443\u043b\u044c\u043c\u0430\u043d\u0441\u043a\u043e\u0439 \u043a\u0443\u043b\u044c\u0442\u0443\u0440\u044b\u00bb, \u041d\u0430\u0446\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u044b\u0439 \u043c\u0443\u0437\u0435\u0439 \u0420\u0435\u0441\u043f\u0443\u0431\u043b\u0438\u043a\u0438 \u0422\u0430\u0442\u0430\u0440\u0441\u0442\u0430\u043d.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0062-2026-06-07-kiswah-fragment-rarities-of-muslim-culture-2021-07.md"}, {"id": "RIC-2026-0063", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage txt 0251pan.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-28", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0251pan.jpg", "desc": "Section from the Hizam (or Belt) of the Ka'bah", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0063-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-txt.md"}, {"id": "RIC-2026-0065", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage txt 0039a.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-28", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0039a.jpg", "desc": "Panel from the Hizam (or Belt) of the Ka'bah", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0065-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-txt.md"}, {"id": "RIC-2026-0068", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage txt 0258lg.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-28", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0258lg.jpg", "desc": "The Last Section from the Hizam of the Ka'bah with Dedication", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0068-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-txt.md"}, {"id": "RIC-2026-0076", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage arc.pp 0181.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-28", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_arc.pp_0181.jpg", "desc": "Photograph of the Sitarah and Hizam of the Ka'bah of 1916", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0076-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-arc.md"}, {"id": "RIC-2026-0077", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage txt 0038.1.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-28", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0038.1.jpg", "desc": "Section from the Kiswah of the Ka'bah", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0077-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-txt.md"}, {"id": "RIC-2026-0079", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage txt 0503 lg.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-28", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0503_lg.jpg", "desc": "Curtain for the Minbar (Pulpit) of the Holy Sanctuary at Mecca", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0079-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-txt.md"}, {"id": "RIC-2026-0084", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage txt 0307.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-28", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0307.jpg", "desc": "Curtain for Door of the Ka'bah", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0084-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-txt.md"}, {"id": "RIC-2026-0085", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage mss 1128.1.jpg", "title_ar": "", "year": 2021, "raw_year_val": "2021-07-28", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_mss_1128.1.jpg", "desc": "Life-size template for the curtain of the minbar of the Holy Sanctuary at Mecca", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0085-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-mss.md"}, {"id": "RIC-2026-0042", "type": "photograph", "title": "Sitara for the door of Kaaba in the last Egyptian Kiswah.jpg", "title_ar": "", "year": 2022, "raw_year_val": "2022-07-24", "src": "https://commons.wikimedia.org/wiki/File:Sitara_for_the_door_of_Kaaba_in_the_last_Egyptian_Kiswah.jpg", "desc": "\u0635\u0648\u0631\u0629 \u0644\u0633\u062a\u0627\u0631 \u0628\u0627\u0628 \u0627\u0644\u0643\u0639\u0628\u0629 \u0644\u0622\u062e\u0631 \u0643\u0633\u0648\u0629 \u0645\u0635\u0631\u064a\u0629 \u0627\u0644\u0645\u0635\u0646\u0648\u0639\u0629 \u0639\u0627\u0645 1381 \u0647\u062c\u0631\u064a\u0629 \u0642\u0628\u0644 \u0623\u0646 \u062a\u062a\u0648\u0644\u0649 \u0627\u0644\u0645\u0645\u0644\u0643\u0629 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u0627\u0644\u0633\u0639\u0648\u062f\u064a\u0629 \u0635\u0646\u0627\u0639\u0629 \u0627\u0644\u0643\u0633\u0648\u0629.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0042-2026-06-07-sitara-for-the-door-of-kaaba-in-the-last-egyptian-.md"}, {"id": "RIC-2026-0051", "type": "photograph", "title": "Sitara for the door of Kaaba in the last Egyptian Kiswah.jpg", "title_ar": "", "year": 2022, "raw_year_val": "2022-07-24", "src": "https://commons.wikimedia.org/wiki/File:Sitara_for_the_door_of_Kaaba_in_the_last_Egyptian_Kiswah.jpg", "desc": "\u0635\u0648\u0631\u0629 \u0644\u0633\u062a\u0627\u0631 \u0628\u0627\u0628 \u0627\u0644\u0643\u0639\u0628\u0629 \u0644\u0622\u062e\u0631 \u0643\u0633\u0648\u0629 \u0645\u0635\u0631\u064a\u0629 \u0627\u0644\u0645\u0635\u0646\u0648\u0639\u0629 \u0639\u0627\u0645 1381 \u0647\u062c\u0631\u064a\u0629 \u0642\u0628\u0644 \u0623\u0646 \u062a\u062a\u0648\u0644\u0649 \u0627\u0644\u0645\u0645\u0644\u0643\u0629 \u0627\u0644\u0639\u0631\u0628\u064a\u0629 \u0627\u0644\u0633\u0639\u0648\u062f\u064a\u0629 \u0635\u0646\u0627\u0639\u0629 \u0627\u0644\u0643\u0633\u0648\u0629.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0051-2026-06-07-sitara-for-the-door-of-kaaba-in-the-last-egyptian-.md"}, {"id": "RIC-2026-0086", "type": "photograph", "title": "Khalili Collection Hajj and Arts of Pilgrimage txt 0249.1.jpg", "title_ar": "", "year": 2022, "raw_year_val": "2022-01-18", "src": "https://commons.wikimedia.org/wiki/File:Khalili_Collection_Hajj_and_Arts_of_Pilgrimage_txt_0249.1.jpg", "desc": "Curtain for the Door of the Ka'bah", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0086-2026-06-07-khalili-collection-hajj-and-arts-of-pilgrimage-txt.md"}, {"id": "RIC-2026-0091", "type": "photograph", "title": "Muhammad Bin Ahmad As-Saffarini (Vignette).png", "title_ar": "", "year": 2022, "raw_year_val": "2022-01-03", "src": "https://commons.wikimedia.org/wiki/File:Muhammad_Bin_Ahmad_As-Saffarini_(Vignette).png", "desc": "Muhammad Bin Ahmad As-Saffarini is/was a islamic scholar.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0091-2026-06-07-muhammad-bin-ahmad-as-saffarini-vignette.md"}, {"id": "RIC-2026-0092", "type": "photograph", "title": "Muhammad Bin Ahmad As-Saffarini.png", "title_ar": "", "year": 2022, "raw_year_val": "2022-01-03", "src": "https://commons.wikimedia.org/wiki/File:Muhammad_Bin_Ahmad_As-Saffarini.png", "desc": "Muhammad Bin Ahmad As-Saffarini is/was a islamic scholar.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0092-2026-06-07-muhammad-bin-ahmad-as-saffarini.md"}, {"id": "RIC-2026-0112", "type": "photograph", "title": "Allahu Akbar Thuluth.png", "title_ar": "", "year": 2022, "raw_year_val": "2022-06-23", "src": "https://commons.wikimedia.org/wiki/File:Allahu_Akbar_Thuluth.png", "desc": "This is an arabic calligraphy meaning \"god is the greatest\".", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0112-2026-06-07-allahu-akbar-thuluth.md"}, {"id": "RIC-2026-0124", "type": "photograph", "title": "\u062a\u062e\u0637\u064a\u0637 \u0646\u062d\u0646 \u0648\u0631\u0648\u0645\u0629 \u0648\u0627\u0644\u0641\u0627\u062a\u064a\u0643\u0627\u0646.png", "title_ar": "", "year": 2022, "raw_year_val": "2022-08-03", "src": "https://commons.wikimedia.org/wiki/File:%D8%AA%D8%AE%D8%B7%D9%8A%D8%B7_%D9%86%D8%AD%D9%86_%D9%88%D8%B1%D9%88%D9%85%D8%A9_%D9%88%D8%A7%D9%84%D9%81%D8%A7%D8%AA%D9%8A%D9%83%D8%A7%D9%86.png", "desc": "Calligraphy saying: Na\u1e25nu wa-R\u016bmah wa-al-V\u0101t\u012bk\u0101n", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0124-2026-06-07-photograph.md"}, {"id": "RIC-2026-0138", "type": "photograph", "title": "\u062a\u062e\u0637\u064a\u0637 \u0627\u0644\u0622\u062b\u0627\u0631 \u0627\u0644\u0646\u0628\u0648\u064a\u0629.png", "title_ar": "", "year": 2022, "raw_year_val": "2022-07-02", "src": "https://commons.wikimedia.org/wiki/File:%D8%AA%D8%AE%D8%B7%D9%8A%D8%B7_%D8%A7%D9%84%D8%A2%D8%AB%D8%A7%D8%B1_%D8%A7%D9%84%D9%86%D8%A8%D9%88%D9%8A%D8%A9.png", "desc": "Calligraphy saying: Al-\u0101th\u0101r Al-Nabaw\u012byah", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0138-2026-06-07-photograph.md"}, {"id": "RIC-2026-0089", "type": "photograph", "title": "Golden Thuluth Inscriptions, Collections of Astan Quds Razavi Museum (4).jpg", "title_ar": "", "year": 2023, "raw_year_val": "2023-06-10", "src": "https://commons.wikimedia.org/wiki/File:Golden_Thuluth_Inscriptions,_Collections_of_Astan_Quds_Razavi_Museum_(4).jpg", "desc": "Collections of Astan Quds Razavi Museum", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0089-2026-06-07-golden-thuluth-inscriptions-collections-of-astan-q.md"}, {"id": "RIC-2026-0095", "type": "photograph", "title": "Golden Thuluth Inscriptions, Collections of Astan Quds Razavi Museum (13).jpg", "title_ar": "", "year": 2023, "raw_year_val": "2023-06-10", "src": "https://commons.wikimedia.org/wiki/File:Golden_Thuluth_Inscriptions,_Collections_of_Astan_Quds_Razavi_Museum_(13).jpg", "desc": "Collections of Astan Quds Razavi Museum", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0095-2026-06-07-golden-thuluth-inscriptions-collections-of-astan-q.md"}, {"id": "RIC-2026-0096", "type": "photograph", "title": "Golden Thuluth Inscriptions, Collections of Astan Quds Razavi Museum (12).jpg", "title_ar": "", "year": 2023, "raw_year_val": "2023-06-10", "src": "https://commons.wikimedia.org/wiki/File:Golden_Thuluth_Inscriptions,_Collections_of_Astan_Quds_Razavi_Museum_(12).jpg", "desc": "Collections of Astan Quds Razavi Museum", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0096-2026-06-07-golden-thuluth-inscriptions-collections-of-astan-q.md"}, {"id": "RIC-2026-0098", "type": "photograph", "title": "Golden Thuluth Inscriptions, Collections of Astan Quds Razavi Museum (5).jpg", "title_ar": "", "year": 2023, "raw_year_val": "2023-06-10", "src": "https://commons.wikimedia.org/wiki/File:Golden_Thuluth_Inscriptions,_Collections_of_Astan_Quds_Razavi_Museum_(5).jpg", "desc": "Collections of Astan Quds Razavi Museum", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0098-2026-06-07-golden-thuluth-inscriptions-collections-of-astan-q.md"}, {"id": "RIC-2026-0120", "type": "photograph", "title": "\u0627\u0628\u0646 \u0643\u062b\u064a\u06311.png", "title_ar": "", "year": 2023, "raw_year_val": "2023-12-13", "src": "https://commons.wikimedia.org/wiki/File:%D8%A7%D8%A8%D9%86_%D9%83%D8%AB%D9%8A%D8%B11.png", "desc": "\u0625\u0637\u0627\u0631\u064c \u0645\u064f\u062e\u0637\u064e\u0651\u0637 \u0628\u062e\u0637\u0650\u0651 \u0627\u0644\u062b\u064f\u0651\u0644\u062b \u0639\u0644\u0649 \u0639\u0645\u0627\u062f \u0627\u0644\u062f\u064a\u0646 \u0627\u0628\u0646 \u0643\u062b\u064a\u0631", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0120-2026-06-07-1.md"}, {"id": "RIC-2026-0129", "type": "photograph", "title": "Muslim ibn Quraysh name.png", "title_ar": "", "year": 2023, "raw_year_val": "2023-08-04", "src": "https://commons.wikimedia.org/wiki/File:Muslim_ibn_Quraysh_name.png", "desc": "\u0627\u0633\u0645 \u0634\u0631\u0641 \u0627\u0644\u062f\u0648\u0644\u0629 \u0645\u0633\u0644\u0645 \u0627\u0644\u0639\u0642\u064a\u0644\u064a \u0645\u062e\u0637\u0648\u0637", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0129-2026-06-07-muslim-ibn-quraysh-name.md"}, {"id": "RIC-2026-0130", "type": "photograph", "title": "\u0644\u0642\u0645\u0627\u0646.png", "title_ar": "", "year": 2023, "raw_year_val": "2023-12-06", "src": "https://commons.wikimedia.org/wiki/File:%D9%84%D9%82%D9%85%D8%A7%D9%86.png", "desc": "\u0625\u0637\u0627\u0631\u064c \u0645\u064f\u062e\u0637\u064e\u0651\u0637 \u0628\u062e\u0637\u0650\u0651 \u0627\u0644\u062b\u064f\u0651\u0644\u062b \u0639\u0644\u0649 \u0644\u064f\u0642\u0645\u0627\u0646 \u0627\u0644\u062d\u0643\u064a\u0645.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0130-2026-06-07-photograph.md"}, {"id": "RIC-2026-0135", "type": "photograph", "title": "\u0639\u0644\u064a.png", "title_ar": "", "year": 2023, "raw_year_val": "2023-12-19", "src": "https://commons.wikimedia.org/wiki/File:%D8%B9%D9%84%D9%8A.png", "desc": "\u0625\u0637\u0627\u0631\u064c \u0645\u064f\u062e\u0637\u064e\u0651\u0637 \u0628\u062e\u0637\u0650\u0651 \u0627\u0644\u062b\u064f\u0651\u0644\u062b \u0648\u0645\u0635\u0628\u0648\u063a\u064b\u0627 \u0628\u0627\u0644\u0644\u064e\u0651\u0648\u0646\u0650 \u0627\u0644\u0623\u0633\u0648\u062f \u0639\u0644\u0649 \u0639\u0644\u064a \u0628\u0646 \u0623\u0628\u064a \u0637\u0627\u0644\u0628.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0135-2026-06-07-photograph.md"}, {"id": "RIC-2026-0136", "type": "photograph", "title": "\u0627\u0644\u0633\u0644\u0641\u064a\u0629.png", "title_ar": "", "year": 2023, "raw_year_val": "2023-12-13", "src": "https://commons.wikimedia.org/wiki/File:%D8%A7%D9%84%D8%B3%D9%84%D9%81%D9%8A%D8%A9.png", "desc": "\u0625\u0637\u0627\u0631\u064c \u0645\u064f\u062e\u0637\u064e\u0651\u0637 \u0628\u062e\u0637\u0650\u0651 \u0627\u0644\u062b\u064f\u0651\u0644\u062b \u0639\u0644\u0649 \u0645\u0646\u0647\u062c \u0627\u0644\u0633\u0644\u0641\u064a\u0629", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0136-2026-06-07-photograph.md"}, {"id": "RIC-2026-0014", "type": "document", "title": "The Artistic Composition of Arabic Calligraphy in the Kiswah of the Holy Kaaba", "title_ar": "", "year": 2024, "raw_year_val": "2024", "src": "https://doi.org/10.31436/shajarah.vi.1932", "desc": "An academic paper analyzing the descriptive and analytical aspects of the Arabic calligraphy designs used on the Kiswah of the Holy Kaaba.", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0014-2026-05-17-alshajarah-kiswah-calligraphy.md"}, {"id": "RIC-2026-0041", "type": "photograph", "title": "Mus\u00e9e de l'\u00c8re Islamique, kiswa, T\u00e9h\u00e9ran.jpg", "title_ar": "", "year": 2024, "raw_year_val": "2024-06-02", "src": "https://commons.wikimedia.org/wiki/File:Mus%C3%A9e_de_l%27%C3%88re_Islamique,_kiswa,_T%C3%A9h%C3%A9ran.jpg", "desc": "Partie de la kiswa datant du XVII\u00e8me ou XVIII\u00e8me si\u00e8cle, portant des inscriptions brod\u00e9es d'or et d'argent \u00e9crites en thuluth, mesurant 658cm par 90cm et ayant recouvert la Kaaba \u00e0 la Mecque avant d'\u00eatre retir\u00e9e lors de travaux de restauration entre avril 2002 et avril 2004. Expos\u00e9e au mus\u00e9e de l'\u00c8re Islamique \u00e0 T\u00e9h\u00e9ran, Iran.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0041-2026-06-07-mus-e-de-l-re-islamique-kiswa-t-h-ran.md"}, {"id": "RIC-2026-0066", "type": "photograph", "title": "Kiswah (2024-06-04) 02.jpg", "title_ar": "", "year": 2024, "raw_year_val": "2024-06-04", "src": "https://commons.wikimedia.org/wiki/File:Kiswah_(2024-06-04)_02.jpg", "desc": "\u041a\u0438\u0441\u0432\u0430, XIX \u0432. \u0412\u044b\u0441\u0442\u0430\u0432\u043a\u0430 \u00ab\u0416\u0438\u0432\u0430\u044f \u0442\u0440\u0430\u0434\u0438\u0446\u0438\u044f. \u0421\u0442\u0430\u0440\u0438\u043d\u043d\u044b\u0435 \u0430\u0440\u0442\u0435\u0444\u0430\u043a\u0442\u044b \u0438 \u0441\u043e\u0432\u0440\u0435\u043c\u0435\u043d\u043d\u043e\u0435 \u0438\u0441\u043a\u0443\u0441\u0441\u0442\u0432\u043e\u00bb. \u041d\u0430\u0446\u0438\u043e\u043d\u0430\u043b\u044c\u043d\u044b\u0439 \u043c\u0443\u0437\u0435\u0439 \u0420\u0435\u0441\u043f\u0443\u0431\u043b\u0438\u043a\u0438 \u0422\u0430\u0442\u0430\u0440\u0441\u0442\u0430\u043d.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0066-2026-06-07-kiswah-2024-06-04-02.md"}, {"id": "RIC-2026-0100", "type": "photograph", "title": "Takbir.png", "title_ar": "", "year": 2024, "raw_year_val": "2024-05-05", "src": "https://commons.wikimedia.org/wiki/File:Takbir.png", "desc": "An image of the phrase \"Allahu Akbar\" written in Arabic, in the font of Thuluth.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0100-2026-06-07-takbir.md"}, {"id": "RIC-2026-0132", "type": "photograph", "title": "Fakhreddine Mosque Plaque.jpg", "title_ar": "", "year": 2024, "raw_year_val": "2024-10-12", "src": "https://commons.wikimedia.org/wiki/File:Fakhreddine_Mosque_Plaque.jpg", "desc": "An information plaque on one of the walls of the Emir Fakhr al-Din I Mosque in Deir al-Qamar in Mount Lebanon.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0132-2026-06-07-fakhreddine-mosque-plaque.md"}, {"id": "RIC-2026-0013", "type": "document", "title": "The Cover of the Holy Building, the Symbol of Politics: The Historical Power Rivalry over the Kiswa of the Ka'ba", "title_ar": "", "year": 2025, "raw_year_val": "2025-03-12", "src": "https://www.mdpi.com/2077-1444/16/3/358", "desc": "An academic article examining the historical and political rivalry surrounding the production and provision of the Kiswa of the Kaaba among Muslim rulers.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "31-document/RIC-2026-0013-2026-05-17-mdpi-kiswa-rivalry.md"}, {"id": "RIC-2026-0039", "type": "document", "title": "The Cover of the Holy Building, the Symbol of Politics: The Historical Power Rivalry over the Kiswa of the Kaaba", "title_ar": "", "year": 2025, "raw_year_val": "2025-03-12", "src": "https://www.mdpi.com/2077-1444/16/3/358", "desc": "An open-access historical analysis by Esra Atmaca (published in MDPI's Religions journal) exploring how the Kiswa functioned as a supreme political symbol and a point of rivalry among Islamic empires.", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0039-2026-06-03-mdpi-political-history-kiswa.md"}, {"id": "RIC-2026-0125", "type": "photograph", "title": "Inscription of the name al-Malik al-Nasir Abu al-Muzaffar Salah al-Din al-Ayyubi in Thuluth script within a decorative circle.png", "title_ar": "", "year": 2025, "raw_year_val": "2025-11-07", "src": "https://commons.wikimedia.org/wiki/File:Inscription_of_the_name_al-Malik_al-Nasir_Abu_al-Muzaffar_Salah_al-Din_al-Ayyubi_in_Thuluth_script_within_a_decorative_circle.png", "desc": "Modified version to convert background to transparency (PNG).", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0125-2026-06-07-inscription-of-the-name-al-malik-al-nasir-abu-al-m.md"}, {"id": "RIC-2026-0133", "type": "photograph", "title": "\u015eey'en Lillah.jpg", "title_ar": "", "year": 2025, "raw_year_val": "2025-01-01", "src": "https://commons.wikimedia.org/wiki/File:%C5%9Eey%27en_Lillah.jpg", "desc": "Allah i\u00e7in bir \u015fey", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0133-2026-06-07-ey-en-lillah.md"}, {"id": "RIC-2026-0142", "type": "photograph", "title": "Engineer Muhammad Ali Mirza Handwritten Calligraphy.jpg", "title_ar": "", "year": 2025, "raw_year_val": "2025-06-25", "src": "https://commons.wikimedia.org/wiki/File:Engineer_Muhammad_Ali_Mirza_Handwritten_Calligraphy.jpg", "desc": "Arabic calligraphy for prominent muslim Pakistani scholar, Engineer Muhammad Ali Mirza. This calligraphy includes : Khat Al Nastaliq, Diwani, Ruqa, Naskh, Thuluth, Kufic &amp; Moalla.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0142-2026-06-07-engineer-muhammad-ali-mirza-handwritten-calligraph.md"}, {"id": "RIC-2026-0010", "type": "document", "title": "Hajj Art | The Arts of Pilgrimage | from The Khalili Collections", "title_ar": "", "year": 2026, "raw_year_val": "2026-01-01", "src": "https://hajjpilgrimage.art/", "desc": "", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0010-2026-05-10-khalili-hajj-art.md"}, {"id": "RIC-2026-0012", "type": "document", "title": "The Koran Illuminated: A Handlist of the Qur'ans in the Chester Beatty Library", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://archive.org/details/the-koran-illuminated-3", "desc": "A handlist of the Qur'ans in the Chester Beatty library, providing bibliographic and physical details of the manuscript collection.", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0012-2026-05-17-koran-illuminated.md"}, {"id": "RIC-2026-0017", "type": "artifact", "title": "Section from the Kiswah of the Ka\u2018bah (TXT 38)", "title_ar": "", "year": null, "raw_year_val": "late 19th or early 20th century", "src": "https://www.khalilicollections.org/collections/hajj-and-the-arts-of-pilgrimage/khalili-collection-hajj-and-the-arts-of-pilgrimage-section-from-the-kiswah-of-the-kabah-txt38/", "desc": "A section of the Kiswah (158 x 89cm) made of silk lampas, featuring zigzag bands alternately enclosing the shahadah and invocations in mirrored script.", "relations": [], "subjects": [], "file": "32-artifact/RIC-2026-0017-2026-05-17-khalili-kiswah-section.md"}, {"id": "RIC-2026-0019", "type": "artifact", "title": "Ottoman-era Sitara (Door Curtain)", "title_ar": "", "year": null, "raw_year_val": "late Ottoman period", "src": "https://artsandculture.google.com/asset/curtain-for-door-of-the-ka-bah/ZwH1OYATRuzjNQ", "desc": "A prominent sitara (door textile) from the Kaaba, dating to the late Ottoman period, currently housed in the Religious Life gallery of the MIA in Doha.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "32-artifact/RIC-2026-0019-2026-05-17-mia-doha-sitara.md"}, {"id": "RIC-2026-0020", "type": "artifact", "title": "Historical Egyptian Kiswa Piece", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://nmec.gov.eg/", "desc": "A historical section of the Kiswa displayed at NMEC, illustrating Egypt's long history of manufacturing the holy covering before the establishment of factories in Saudi Arabia.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "32-artifact/RIC-2026-0020-2026-05-17-nmec-cairo-kiswa.md"}, {"id": "RIC-2026-0022", "type": "photograph", "title": "Tawaf Around Kaaba during Hajj", "title_ar": "\u0637\u0648\u0627\u0641 \u062d\u0648\u0644 \u0627\u0644\u0643\u0639\u0628\u0629 \u062e\u0644\u0627\u0644 \u0627\u0644\u062d\u062c", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Tawaf_around_Kaaba_02.jpg", "desc": "A landscape/journey photograph depicting Muslim pilgrims performing Tawaf around the Kaaba. This photo provides essential visual context of how people interact with the Kiswat al-Ka'aba in a real-world setting. The Thuluth inscriptions on the Kiswa can be seen contextualized within the movement and devotion of the crowd, highlighting the living heritage aspect of the calligraphy rather than treating it merely as an isolated artifact.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0022-2026-05-17-tawaf-around-kaaba.md"}, {"id": "RIC-2026-0023", "type": "photograph", "title": "The Kaaba at Night with Pilgrims", "title_ar": "\u0627\u0644\u0643\u0639\u0628\u0629 \u0644\u064a\u0644\u0627\u064b \u0645\u0639 \u0627\u0644\u062d\u062c\u0627\u062c", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Kaaba_at_night.jpg", "desc": "A night-time landscape photograph of the Kaaba surrounded by pilgrims. This perspective emphasizes the scale of the Kiswat al-Ka'aba and how the gold and silver embroidered Thuluth calligraphy stands out vividly against the black silk in artificial lighting, creating a focal point for the journeys of the worshippers.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0023-2026-05-17-kaaba-at-night.md"}, {"id": "RIC-2026-0024", "type": "photograph", "title": "General View of the Kaaba from the Grand Mosque", "title_ar": "\u0645\u0646\u0638\u0631 \u0639\u0627\u0645 \u0644\u0644\u0643\u0639\u0628\u0629 \u0645\u0646 \u0627\u0644\u0645\u0633\u062c\u062f \u0627\u0644\u062d\u0631\u0627\u0645", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Kaaba.JPG", "desc": "A daytime photograph capturing the Kaaba within the context of the Masjid al-Haram, showing the journeys of pilgrims circumambulating the structure. It places the Kiswat al-Ka'aba and its calligraphy within the wider architectural and human landscape, demonstrating its role as a spiritual beacon rather than an isolated textile.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0024-2026-05-17-kaaba-pilgrims.md"}, {"id": "RIC-2026-0026", "type": "document", "title": "Where Is the Kiswa of the Holy Kaaba Made?", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://saudipedia.com/en/where-is-the-kiswa-of-the-holy-kaaba-made", "desc": "Official Saudi government encyclopedia entry documenting the King Abdulaziz Complex for Kiswa (formerly the Kiswa Factory). Covers the facility's establishment in 1927, its cost (over SAR 20 million annually), physical specifications (850 kg, 47 pieces of cloth), and the 6-8 month manufacturing process. Sources cited include the General Presidency of the Grand Mosque and the Prophet's Mosque.", "relations": [], "subjects": [], "file": "31-document/RIC-2026-0026-2026-05-17-saudipedia-kiswa-manufacturing.md"}, {"id": "RIC-2026-0027", "type": "document", "title": "Timeline of the King Abdulaziz Complex for the Holy Kaaba Kiswa", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://saudipedia.com/en/timeline-of-the-king-abdulaziz-complex-for-the-holy-kaaba-kiswa", "desc": "Official Saudi government timeline documenting key milestones in the history of the Kiswa factory from 1927 to 2017. Covers the 1962 relocation to Jarwal, the 1965 first machine-made Kiswa, King Faisal's 1972 order for the Umm Al-Joud factory, its 1977 inauguration, the 1993 transfer of supervision to the General Presidency, and the 2017 renaming by King Salman. Sources include the General Authority for Grand Mosque affairs and Saudi Press Agency.", "relations": [{"id": "RIC-2026-0025", "relation": "references"}, {"id": "RIC-2026-0026", "relation": "references"}, {"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "31-document/RIC-2026-0027-2026-05-17-saudipedia-kiswa-timeline.md"}, {"id": "RIC-2026-0030", "type": "document", "title": "Art and passion: Creative secrets of the Kiswa calligrapher", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.arabnews.com/node/1712016/saudi-arabia", "desc": "An Arab News feature on Mokhtar Alim Shokder, the principal calligrapher at the Kiswa Factory, detailing his journey, his preference for Thuluth script, and the historical development of writing methods on the Kiswa.", "relations": [], "subjects": [], "file": "33-news/RIC-2026-0030-2026-06-03-arabnews-kiswa-calligrapher.md"}, {"id": "RIC-2026-0031", "type": "news", "title": "How the manufacturing of the Kaaba cover, kiswa, changed over the centuries", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.arabnews.com/node/2119016", "desc": "An Arab News feature exploring the evolution of the King Abdulaziz Complex for Manufacturing the Kaaba Kiswa, from traditional manual weaving and embroidery to modernized automated processes, while highlighting the manual gold-threading of Thuluth calligraphy.", "relations": [{"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0031-2026-06-03-arabnews-kiswa-manufacturing.md"}, {"id": "RIC-2026-0031", "type": "photograph", "title": "Mahmal caravan transporting the Kiswa from Cairo to Makkah (historic)", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.egypttoday.com/Article/4/20431/The-Egyptian-legacy-of-producing-the-Kiswa", "desc": "Historic black-and-white photograph depicting the Mahmal caravan transporting the Kiswa from Cairo to Makkah. The annual procession, traditionally led by the camel known as Nabeel (\"Noble\"), carried the Egyptian-made Kiswa to the Kaaba from the Fatimid era until 1962. Embedded as Figure 1 in the Egypt Today article on Egypt's Kiswa-production legacy (RIC-2026-0028).", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0031-2026-05-18-egypttoday-mahmal-caravan.md"}, {"id": "RIC-2026-0032", "type": "news", "title": "Kaaba given a new Kiswa", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.arabnews.com/node/467739", "desc": "A short news report from Arab News documenting the annual replacement of the Kiswa during the Hajj season, detailing the material costs and the workforce involved.", "relations": [{"id": "RIC-2026-0027", "relation": "references"}, {"id": "RIC-2026-0031", "relation": "references"}, {"id": "RIC-2026-0033", "relation": "references"}, {"id": "RIC-2026-0035", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0032-2026-06-03-arabnews-kaaba-new-kiswa.md"}, {"id": "RIC-2026-0032", "type": "photograph", "title": "Aerial view of the Grand Mosque, Makkah \u2014 Juhayman feature opener", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "Opening photograph for the Arab News multi-chapter feature on the 1979 Grand Mosque Seizure. Shows an aerial view of the Masjid al-Haram complex centered on the Kaaba courtyard \u2014 establishing the spatial context for the events recounted in RIC-2026-0029.", "relations": [{"id": "RIC-2026-0029", "relation": "derived-from"}, {"id": "RIC-2026-0033", "relation": "created-during"}, {"id": "RIC-2026-0144", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0032-2026-05-18-arabnews-juhayman-grand-mosque-aerial.md"}, {"id": "RIC-2026-0033", "type": "news", "title": "Holy Kaaba adorned with new Kiswa", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://saudigazette.com.sa/article/652989/SAUDI-ARABIA/Holy-Kaaba-adorned-with-new-Kiswa", "desc": "A news report from Saudi Gazette on the annual replacement ceremony of the Kiswa, detailing the materials used, the weight of the silk and gold threads, and the significance of the Thuluth Jali Murakkab calligraphy script.", "relations": [{"id": "RIC-2026-0032", "relation": "references"}, {"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "33-news/RIC-2026-0033-2026-06-03-saudigazette-kiswa-replacement.md"}, {"id": "RIC-2026-0033", "type": "photograph", "title": "The Fatah Gate, Masjid al-Haram", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "Photograph of the Fatah Gate at the Grand Mosque in Makkah \u2014 the construction-workers' entrance through which Juhayman al-Otaibi's group drove pickup trucks before the 1979 seizure. Embedded as a contextual image in the Arab News retrospective (RIC-2026-0029).", "relations": [{"id": "RIC-2026-0029", "relation": "derived-from"}, {"id": "RIC-2026-0032", "relation": "created-during"}], "subjects": [], "file": "34-photograph/RIC-2026-0033-2026-05-18-arabnews-juhayman-fatah-gate.md"}, {"id": "RIC-2026-0034", "type": "document", "title": "Saudi Arabia replaces Kaaba cover to mark Islamic new year", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.dailysabah.com/life/religion/saudi-arabia-replaces-kaaba-cover-to-mark-islamic-new-year", "desc": "A report from Daily Sabah covering the renewal of the Kiswah for the Islamic new year, detailing the materials used (825 kg of pure silk, 180 kg of silver and gold) and the transition of the replacement date from the Day of Arafah to the first of Muharram.", "relations": [], "subjects": [], "file": "33-news/RIC-2026-0034-2026-06-03-dailysabah-kaaba-cover.md"}, {"id": "RIC-2026-0034", "type": "photograph", "title": "Sheikh Mohammed Al-Subayil, imam of the Grand Mosque during the 1979 siege", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "Portrait of Sheikh Mohammed Al-Subayil (55 years old at the time), the imam who had just finished leading fajr prayer at the Grand Mosque on November 20, 1979, moments before the first shots of the siege were fired. Embedded in the Arab News retrospective (RIC-2026-0029).", "relations": [{"id": "RIC-2026-0029", "relation": "derived-from"}], "subjects": [], "file": "34-photograph/RIC-2026-0034-2026-05-18-arabnews-juhayman-imam-al-subayil.md"}, {"id": "RIC-2026-0036", "type": "document", "title": "Thuluth Script: The Crown Jewel of Arabic Calligraphy", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://khattaatt.com/blogs/journal/thuluth-script-the-crown-jewel-of-arabic-calligraphy", "desc": "A professional blog post exploring the elegance, history, and key features of the classical Thuluth script, widely used in monumental Islamic art and the Kiswa.", "relations": [], "subjects": [], "file": "34-webpage/RIC-2026-0036-2026-06-03-khattaatt-thuluth-script.md"}, {"id": "RIC-2026-0037", "type": "document", "title": "Kaaba Cover Design | Islamic Calligraphy & Art Explained", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://kiswahislamicstore.com/kaaba-cover-design-islamic-calligraphy/", "desc": "An article from Kiswah Islamic Store explaining the history, materials, and profound symbolism behind the Kaaba Kiswa's design and Thuluth calligraphy.", "relations": [], "subjects": [], "file": "34-webpage/RIC-2026-0037-2026-06-03-kiswahstore-kaaba-design.md"}, {"id": "RIC-2026-0039", "type": "photograph", "title": "Letter from Prince Sultan bin Abdul Aziz to Brig. Gen. Faleh Al-Dhahri", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://www.arabnews.com/juhayman-40-years-on", "desc": "Photographic reproduction of an Arabic-language letter from the late Prince Sultan bin Abdul Aziz to Brigadier General Faleh Al-Dhahri (commander of the King Abdul Aziz Armored Brigade) thanking him for his service and valor during the operation to retake the Grand Mosque. Embedded in the Arab News retrospective (RIC-2026-0029). Strictly speaking a document, but archived as a photograph because the surviving instance is a photographic reproduction; cross-reference to 31-document is recommended.", "relations": [{"id": "RIC-2026-0029", "relation": "derived-from"}, {"id": "RIC-2026-0035", "relation": "created-during"}], "subjects": [], "file": "34-photograph/RIC-2026-0039-2026-05-18-arabnews-juhayman-prince-sultan-letter.md"}, {"id": "RIC-2026-0040", "type": "photograph", "title": "Moon in Al Kiswah \u0627\u0644\u0642\u0645\u0631 \u0641\u064a \u0627\u0644\u0643\u0633\u0648\u0629 - panoramio.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Moon_in_Al_Kiswah_%D8%A7%D9%84%D9%82%D9%85%D8%B1_%D9%81%D9%8A_%D8%A7%D9%84%D9%83%D8%B3%D9%88%D8%A9_-_panoramio.jpg", "desc": "moon in Al Kiswah \u0627\u0644\u0642\u0645\u0631 \u0641\u064a \u0627\u0644\u0643\u0633\u0648\u0629", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0040-2026-06-07-moon-in-al-kiswah-panoramio.md"}, {"id": "RIC-2026-0045", "type": "photograph", "title": "Moon in Al Kiswah \u0627\u0644\u0642\u0645\u0631 \u0641\u064a \u0627\u0644\u0643\u0633\u0648\u0629 - panoramio.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Moon_in_Al_Kiswah_%D8%A7%D9%84%D9%82%D9%85%D8%B1_%D9%81%D9%8A_%D8%A7%D9%84%D9%83%D8%B3%D9%88%D8%A9_-_panoramio.jpg", "desc": "moon in Al Kiswah \u0627\u0644\u0642\u0645\u0631 \u0641\u064a \u0627\u0644\u0643\u0633\u0648\u0629", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0045-2026-06-07-moon-in-al-kiswah-panoramio.md"}, {"id": "RIC-2026-0046", "type": "photograph", "title": "Kaaba.png", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Kaaba.png", "desc": "Drawing of the Kaaba. Labeled elements are as follows: 1 - The Black Stone; 2 - Door of the Kaaba; 3. Gutter to remove rainwater; 4 - Base of the Kaaba; 5 - Al-Hatim; 6 - Al-Multazam (the wall between the door of the Kaaba and Black Stone); 7 - The Station of Ibrahim; 8 - Corner of the Black Stone; 9 - Corner of Yemen; 10 - Corner of Syria; 11 - Corner of Iraq; 12 - Kiswa (black veil covering the Kaaba); 13 - marble band of marking the beginning and end of rounds; 14 - The Station of Gabriel.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0046-2026-06-07-kaaba.md"}, {"id": "RIC-2026-0049", "type": "photograph", "title": "Kaaba (1910)-2.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Kaaba_(1910)-2.jpg", "desc": "\"Mecca, ca. 1910. [The Kaaba]\" glass negative, dry plate; 5 x 7 in.", "relations": [{"id": "RIC-2026-0101", "relation": "references"}, {"id": "RIC-2026-0102", "relation": "references"}, {"id": "RIC-2026-0103", "relation": "references"}, {"id": "RIC-2026-0104", "relation": "references"}, {"id": "RIC-2026-0143", "relation": "references"}, {"id": "RIC-2026-0144", "relation": "references"}, {"id": "RIC-2026-0145", "relation": "references"}], "subjects": [], "file": "34-photograph/RIC-2026-0049-2026-06-07-kaaba-1910-2.md"}, {"id": "RIC-2026-0067", "type": "photograph", "title": "\u06a9\u0627\u0631\u0648\u0627\u0646 \u0639\u0645\u0631\u0647 \u062f\u0627\u0646\u0634\u06af\u0627\u0647\u06cc\u0627\u0646 6 (Mehr, 2025).jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:%DA%A9%D8%A7%D8%B1%D9%88%D8%A7%D9%86_%D8%B9%D9%85%D8%B1%D9%87_%D8%AF%D8%A7%D9%86%D8%B4%DA%AF%D8%A7%D9%87%DB%8C%D8%A7%D9%86_6_(Mehr,_2025).jpg", "desc": "Translation of original description: The Umrah caravan of academics was held with the widespread participation of young students. The enthusiastic and massive presence of students in this spiritual journey reflects the emotional and religious bond of the young generation of Iran with the prophetic heritage. This year, the number of university pilgrims sent to Hajj Umrah reached 8,000 with the support of the Hajj and Pilgrimage Organization and the mission of the Supreme Leader.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0067-2026-06-07-6-mehr-2025.md"}, {"id": "RIC-2026-0069", "type": "photograph", "title": "Al Kiswah farms from mountain \u0627\u0644\u0643\u0633\u0648\u0629 - \u0623\u0645 \u0627\u0644\u063a\u0648\u0637\u0629 \u0627\u0644\u063a\u0631\u0628\u064a\u0629 - panoramio.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Al_Kiswah_farms_from_mountain_%D8%A7%D9%84%D9%83%D8%B3%D9%88%D8%A9_-_%D8%A3%D9%85_%D8%A7%D9%84%D8%BA%D9%88%D8%B7%D8%A9_%D8%A7%D9%84%D8%BA%D8%B1%D8%A8%D9%8A%D8%A9_-_panoramio.jpg", "desc": "Al Kiswah farms from mountain \u0627\u0644\u0643\u0633\u0648\u0629 - \u0623\u0645 \u0627\u0644\u063a\u0648\u0637\u0629 \u0627\u0644\u063a\u0631\u0628\u064a\u0629", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0069-2026-06-07-al-kiswah-farms-from-mountain-panoramio.md"}, {"id": "RIC-2026-0070", "type": "photograph", "title": "\u062f\u0648\u0627\u0631 \u0627\u0644\u0643\u0633\u0648\u0629 \u0627\u0644\u0643\u0628\u064a\u0631 The big square in Al Kiswah city - panoramio - AAlsaiad (1).jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:%D8%AF%D9%88%D8%A7%D8%B1_%D8%A7%D9%84%D9%83%D8%B3%D9%88%D8%A9_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1_The_big_square_in_Al_Kiswah_city_-_panoramio_-_AAlsaiad_(1).jpg", "desc": "\u062f\u0648\u0627\u0631 \u0627\u0644\u0643\u0633\u0648\u0629 \u0627\u0644\u0643\u0628\u064a\u0631 The big square in Al Kiswah city", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0070-2026-06-07-the-big-square-in-al-kiswah-city-panoramio-aalsaia.md"}, {"id": "RIC-2026-0071", "type": "photograph", "title": "\u062f\u0648\u0627\u0631 \u0627\u0644\u0643\u0633\u0648\u0629 \u0627\u0644\u0643\u0628\u064a\u0631 The big square in Al Kiswah city - panoramio - AAlsaiad (2).jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:%D8%AF%D9%88%D8%A7%D8%B1_%D8%A7%D9%84%D9%83%D8%B3%D9%88%D8%A9_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1_The_big_square_in_Al_Kiswah_city_-_panoramio_-_AAlsaiad_(2).jpg", "desc": "\u062f\u0648\u0627\u0631 \u0627\u0644\u0643\u0633\u0648\u0629 \u0627\u0644\u0643\u0628\u064a\u0631 The big square in Al Kiswah city", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0071-2026-06-07-the-big-square-in-al-kiswah-city-panoramio-aalsaia.md"}, {"id": "RIC-2026-0072", "type": "photograph", "title": "\u0627\u0644\u0637\u0631\u064a\u0642 \u0628\u0639\u062f \u062f\u0648\u0627\u0631 \u0627\u0644\u0643\u0633\u0648\u0629 \u0627\u0644\u0643\u0628\u064a\u0631 The way after the big square in Al Kiswah city - panoramio.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:%D8%A7%D9%84%D8%B7%D8%B1%D9%8A%D9%82_%D8%A8%D8%B9%D8%AF_%D8%AF%D9%88%D8%A7%D8%B1_%D8%A7%D9%84%D9%83%D8%B3%D9%88%D8%A9_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1_The_way_after_the_big_square_in_Al_Kiswah_city_-_panoramio.jpg", "desc": "\u0627\u0644\u0637\u0631\u064a\u0642 \u0628\u0639\u062f \u062f\u0648\u0627\u0631 \u0627\u0644\u0643\u0633\u0648\u0629 \u0627\u0644\u0643\u0628\u064a\u0631 The way after the big square in Al Kiswah city", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0072-2026-06-07-the-way-after-the-big-square-in-al-kiswah-city-pan.md"}, {"id": "RIC-2026-0073", "type": "photograph", "title": "\u062f\u0648\u0627\u0631 \u0627\u0644\u0643\u0633\u0648\u0629 \u0627\u0644\u0643\u0628\u064a\u0631 The big square in Al Kiswah city - \u0635\u0648\u0631\u0629 \u0628\u062f\u0642\u0629 \u0639\u0627\u0644\u064a\u0629 - panoramio.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:%D8%AF%D9%88%D8%A7%D8%B1_%D8%A7%D9%84%D9%83%D8%B3%D9%88%D8%A9_%D8%A7%D9%84%D9%83%D8%A8%D9%8A%D8%B1_The_big_square_in_Al_Kiswah_city_-_%D8%B5%D9%88%D8%B1%D8%A9_%D8%A8%D8%AF%D9%82%D8%A9_%D8%B9%D8%A7%D9%84%D9%8A%D8%A9_-_panoramio.jpg", "desc": "\u062f\u0648\u0627\u0631 \u0627\u0644\u0643\u0633\u0648\u0629 \u0627\u0644\u0643\u0628\u064a\u0631 The big square in Al Kiswah city - \u0635\u0648\u0631\u0629 \u0628\u062f\u0642\u0629 \u0639\u0627\u0644\u064a\u0629", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0073-2026-06-07-the-big-square-in-al-kiswah-city-panoramio.md"}, {"id": "RIC-2026-0078", "type": "photograph", "title": "Edited Alexander the Great Visits the Ka\u2018bah, Folio from a Khalili Collections Copy of Firdawsi\u2019s Shahnamah mid 16th Century CE, Shiraz, Iran-ccbysa3.0.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Edited_Alexander_the_Great_Visits_the_Ka%E2%80%98bah,_Folio_from_a_Khalili_Collections_Copy_of_Firdawsi%E2%80%99s_Shahnamah_mid_16th_Century_CE,_Shiraz,_Iran-ccbysa3.0.jpg", "desc": "This is a cropped and conservatively edited version of Alexander the Great Visits the Ka\u2018bah, Folio from a Khalili Collections Copy of Firdawsi\u2019s Shahnamah, ca. mid-16th Century CE, Shiraz, Iran. Khalili Collections (user:Carl) uploaded the original media file at 21:11, on 13 November 2021. From the Khalili Collections Description: https://www.khalilicollections.org/collections/hajj-and-the-arts-of-pilgrimage/khalili-collection-hajj-and-the-arts-of-pilgrimage-alexander-visits-the-kabah-folio-from-a-copy-of-firdawsis-shahnamah-mss771/ \"There was a sharp divergence in the Iranian tradition in the way Alexander the Great was presented. To the Zoroastrian magi he was the destroyer of their fire temples and the fabled palace of the Achaemenids at Persepolis. Under the influence of translations into Arabic of the highly-fictionalised Greek Alexander romance, he was identified with the Qur\u2019anic prophet Dhu\u2019l-Qarnayn (\u2018he of the two horns\u2019), with a universal mission to impose the monotheistic religion of Abraham. His journey to the Ka\u2018bah was the first of his world journeys, when he declared himself master of Arabia and destroyed those who had distorted its religious tradition. \"Alexander is shown kneeling in prayer in front of the Ka\u2018bah, having removed his crown. Pilgrims in white ihram garments stand beside him. The Ka\u2018bah is draped in its black kiswah, with a gold-embroidered curtain and belt, its hem lifted to reveal the white lining \u2013 just as it is today during the Hajj.\" This version of the image has been cropped to include only the image of Alexander's visit, and certain quality elements have been enhanced, including white balance, saturation, and sharpness. The image has also been extended with a colored mat to facilitate printing and framing.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0078-2026-06-07-edited-alexander-the-great-visits-the-ka-bah-folio.md"}, {"id": "RIC-2026-0080", "type": "photograph", "title": "2011 \u0646\u0647\u0631 \u0627\u0644\u0644\u0639\u0648\u062c river - \u062c\u0633\u0631 \u0627\u0644\u0643\u0628\u0631\u064a - panoramio.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:2011_%D9%86%D9%87%D8%B1_%D8%A7%D9%84%D9%84%D8%B9%D9%88%D8%AC_river_-_%D8%AC%D8%B3%D8%B1_%D8%A7%D9%84%D9%83%D8%A8%D8%B1%D9%8A_-_panoramio.jpg", "desc": "2011 \u0646\u0647\u0631 \u0627\u0644\u0644\u0639\u0648\u062c river + \u062c\u0633\u0631 \u0627\u0644\u0643\u0628\u0631\u064a", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0080-2026-06-07-2011-river-panoramio.md"}, {"id": "RIC-2026-0081", "type": "photograph", "title": "2011 \u0646\u0647\u0631 \u0627\u0644\u0644\u0639\u0648\u062c river - panoramio - AAlsaiad (3).jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:2011_%D9%86%D9%87%D8%B1_%D8%A7%D9%84%D9%84%D8%B9%D9%88%D8%AC_river_-_panoramio_-_AAlsaiad_(3).jpg", "desc": "2011 \u0646\u0647\u0631 \u0627\u0644\u0644\u0639\u0648\u062c river", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0081-2026-06-07-2011-river-panoramio-aalsaiad-3.md"}, {"id": "RIC-2026-0082", "type": "photograph", "title": "\u062c\u0628\u0644 \u0627\u0644\u0643\u0633\u0648\u0629 \u0628\u0627\u0644\u062b\u0644\u062c - panoramio.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:%D8%AC%D8%A8%D9%84_%D8%A7%D9%84%D9%83%D8%B3%D9%88%D8%A9_%D8%A8%D8%A7%D9%84%D8%AB%D9%84%D8%AC_-_panoramio.jpg", "desc": "\u062c\u0628\u0644 \u0627\u0644\u0643\u0633\u0648\u0629 \u0628\u0627\u0644\u062b\u0644\u062c", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0082-2026-06-07-panoramio.md"}, {"id": "RIC-2026-0083", "type": "photograph", "title": "2011 \u0646\u0647\u0631 \u0627\u0644\u0644\u0639\u0648\u062c river - panoramio - AAlsaiad.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:2011_%D9%86%D9%87%D8%B1_%D8%A7%D9%84%D9%84%D8%B9%D9%88%D8%AC_river_-_panoramio_-_AAlsaiad.jpg", "desc": "2011 \u0646\u0647\u0631 \u0627\u0644\u0644\u0639\u0648\u062c river", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0083-2026-06-07-2011-river-panoramio-aalsaiad.md"}, {"id": "RIC-2026-0117", "type": "photograph", "title": "Ibn Al Qayyim Al-Jawziyya.png", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Ibn_Al_Qayyim_Al-Jawziyya.png", "desc": "Calligraphy of the name Ibn Al-Qayyim Al-Jawziyya, a famous 14th century Islamic scholar from Syria.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0117-2026-06-07-ibn-al-qayyim-al-jawziyya.md"}, {"id": "RIC-2026-0128", "type": "photograph", "title": "Illuminated opening of the Mamluk Qur'an (National Library of Egypt Masahif Rasid 14, ff.1b-2a).jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Illuminated_opening_of_the_Mamluk_Qur%27an_(National_Library_of_Egypt_Masahif_Rasid_14,_ff.1b-2a).jpg", "desc": "Illuminated opening of the Mamluk Qur'an. Basmala (folio 1b) and first aya of Al-Fatiha in huge thuluth script. From the madrasa of Uljay al-Yusufi, most probably commissioned by Sultan Hasan in the later years of the 1350s. National Library of Egypt Masahif Rasid 14, ff.1b-2a", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0128-2026-06-07-illuminated-opening-of-the-mamluk-qur-an-national-.md"}, {"id": "RIC-2026-0137", "type": "photograph", "title": "Quran 14.jpg", "title_ar": "", "year": null, "raw_year_val": "unknown", "src": "https://commons.wikimedia.org/wiki/File:Quran_14.jpg", "desc": "Dimensions of Written Surface: 20 (w) x 11.5 (h) cm Script: thuluth, Persian naskh, and tawqi' This fragmentary calligraphic panel includes a verse from the Qur'an (14:7) and praises to God executed in thuluth, Persian naskh, and tawqi' scripts (Selim 1979, 171). The Qur'anic verse is written in thuluth and taken from Surat Ibrahim (Abraham). It states \"(And remember, your Lord caused to be declared): If you are grateful, I will add more favors to you, but if you show ingratitude, truly My punishment is terrible.\" The Qur'anic verse on the top line is followed by various praises of God and His favors to men written in the Persian naskh and tawqi' scripts. The specimen is undated but signed in the lower left corner by Abu Muhammad Khan al-Ma'rashi. Not much is known about this calligrapher, except that he also executed a number of Qur'ans and calligraphic sheets in naskh and fine riq'ah scripts. One calligraphic exercise dated Safar 1165/Dec. 1751 and signed more fully \"Abu Muhammad Khan b. Sayyad Ma'rashi al-Husayni al-Ma'rashi\" survives in the collections of Istanbul University Library (Bayani 1358/1939, vol. 4 entry 37). Judging by the author's Persian name and the date of the piece in Istanbul, it seems most likely that he was active in Iran during the 18th century. Thuluth and naskh scripts are quite closely related (as one can see from the top and middle texts) while the tawqi' script used diagonally in the lower part of the fragment differs by the fact that many letters are joined with ligatures in a playful and kinetic manner. The tawqi' script takes its name from signatures and decrees, and was used principally for scrolls, diplomas, and royal documents (Zakariya 1979, 24). Arab authors of treatises dealing with calligraphy, such as al-Qalqashandi (d. 821/1418), state that the use of ligatures (tarwis) or hair-line joints (tash'rat) connecting letters to one another was obligatory for the tawqi' script (Gacek 1989, 146). The ligatures, for example between the alif (a) and mim (m), form a loop in this sample of tawqi'. The blue and white marble paper is also typical of calligraphic panels produced in 18th century Iran and Turkey. Marbled paper (ebru in Turkish, or Kaghaz-i abri in Persian) appears to date as far back as the 16th century (Porter 1992, 53 and Porter 1988), although its use in calligraphic panels truly blooms during the 18th and 19th centuries. The particular marbling technique used in this panel is called \"marbling of tide,\" which is created by combing the surface with an awl (Basar and Tiryaki 2000, 20). A salmon pink frame is pasted on top of the blue and white marble paper with the calligraphic exercises, and both papers are strengthened by being pasted to a thick cardboard.", "relations": [], "subjects": [], "file": "34-photograph/RIC-2026-0137-2026-06-07-quran-14.md"}];
+        
+        const COLORS = {
+            'document': 'var(--color-document)',
+            'artifact': 'var(--color-artifact)',
+            'news': 'var(--color-news)',
+            'photograph': 'var(--color-photograph)',
+            'unesco-inscription': 'var(--color-inscription)',
+            'unknown': 'var(--color-unknown)'
+        };
+        
+        const LANES = {
+            'document': 0,
+            'unesco-inscription': 0, // share document lane
+            'artifact': 1,
+            'news': 2,
+            'photograph': 3,
+            'unknown': 3
+        };
+        
+        let activeRecordId = null;
+        let currentFilter = 'all';
+        let zoomLevel = 100;
+        
+        // Date boundaries
+        const START_YEAR = 1700;
+        const END_YEAR = 2026;
+        
+        // Element references
+        const canvas = document.getElementById('timelineCanvas');
+        const scrollContainer = document.getElementById('timelineScroll');
+        const nodesContainer = document.getElementById('nodesContainer');
+        const networkSvg = document.getElementById('networkSvg');
+        const axis = document.getElementById('timelineAxis');
+        const zoomSlider = document.getElementById('zoomSlider');
+        const searchBox = document.getElementById('searchBox');
+        
+        // Initialize stats
+        document.getElementById('totalRecords').textContent = RECORDS.length;
+        const totalRels = RECORDS.reduce((acc, r) => acc + r.relations.length, 0);
+        document.getElementById('totalRelations').textContent = totalRels;
+        
+        // Initialize Timeline
+        function initTimeline() {
+            renderTimelineAxis();
+            renderNodes();
+            setupZoom();
+            setupSearch();
+            setupUndatedTray();
+            
+            // Adjust elements size on window resize
+            window.addEventListener('resize', () => {
+                drawConnections();
+            });
+        }
+        
+        // Render timeline ticks
+        function renderTimelineAxis() {
+            axis.innerHTML = '';
+            // Render ticks every 20 years from 1700 to 2020, and a final one for 2026
+            const tickYears = [];
+            for (let y = START_YEAR; y <= 2020; y += 20) {
+                tickYears.push(y);
+            }
+            tickYears.push(2026);
+            
+            tickYears.forEach(year => {
+                const tick = document.createElement('div');
+                tick.className = 'timeline-tick';
+                tick.style.left = getXPercent(year) + '%';
+                
+                tick.innerHTML = `
+                    <div class="tick-line"></div>
+                    <div class="tick-label">${year}</div>
+                `;
+                axis.appendChild(tick);
+            });
+        }
+        
+        // Calculate X percent coordinate based on year
+        function getXPercent(year) {
+            if (year === null) return 0;
+            // Cap years below START_YEAR in a "Pre-18th Century" gutter at 3%
+            if (year < START_YEAR) {
+                return 4; 
+            }
+            // Map 1700-2026 to 8% - 96%
+            const startPct = 8;
+            const endPct = 96;
+            const ratio = (year - START_YEAR) / (END_YEAR - START_YEAR);
+            return startPct + ratio * (endPct - startPct);
+        }
+        
+        // Render all records as dots
+        function renderNodes() {
+            nodesContainer.innerHTML = '';
+            
+            // Group records by year to calculate vertical stacking offsets within lanes
+            const laneYearCounts = {}; // format: "lane_index-year" -> count
+            
+            // Filter records that have dates
+            const datedRecords = RECORDS.filter(r => r.year !== null);
+            
+            datedRecords.forEach(r => {
+                const laneIdx = LANES[r.type] !== undefined ? LANES[r.type] : 3;
+                const yearKey = r.year < START_YEAR ? 'pre-1700' : r.year;
+                const cellKey = `${laneIdx}-${yearKey}`;
+                
+                laneYearCounts[cellKey] = (laneYearCounts[cellKey] || 0) + 1;
+                const stackIndex = laneYearCounts[cellKey];
+                
+                const dot = document.createElement('div');
+                dot.className = 'record-dot';
+                dot.id = `dot-${r.id}`;
+                dot.setAttribute('data-id', r.id);
+                dot.setAttribute('data-type', r.type);
+                dot.style.setProperty('--dot-color', COLORS[r.type] || '#fff');
+                
+                // Position logic
+                const xPercent = getXPercent(r.year);
+                
+                // Calculate Y position: center within the lane row + stack offsets
+                const laneRowsCount = 4;
+                const laneHeightPct = 100 / laneRowsCount;
+                
+                // Base Y center of this lane
+                const baseCenterPct = (laneIdx * laneHeightPct) + (laneHeightPct / 2);
+                
+                // Y offset for stacked nodes in the same year/lane
+                // Alternate stack up/down slightly
+                const verticalSpacing = 26; // pixels
+                const rawOffset = Math.floor(stackIndex / 2) * verticalSpacing;
+                const sign = stackIndex % 2 === 0 ? 1 : -1;
+                const pixelOffset = stackIndex === 1 ? 0 : sign * rawOffset;
+                
+                dot.style.left = `${xPercent}%`;
+                // Set top relative to lane and apply pixel offset in transform or top Calc
+                dot.style.top = `calc(${baseCenterPct}% + ${pixelOffset}px)`;
+                dot.title = `[${r.id}] ${r.title} (${r.raw_year_val})`;
+                
+                dot.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectRecord(r.id);
+                });
+                
+                nodesContainer.appendChild(dot);
+            });
+            
+            // Add click listener on canvas to clear selection
+            canvas.addEventListener('click', () => {
+                clearSelection();
+            });
+        }
+        
+        // Handle search typing
+        function setupSearch() {
+            searchBox.addEventListener('input', (e) => {
+                const query = e.target.value.toLowerCase().trim();
+                if (!query) {
+                    resetFiltersAndSearch();
+                    return;
+                }
+                
+                RECORDS.forEach(r => {
+                    const dot = document.getElementById(`dot-${r.id}`);
+                    const matches = r.title.toLowerCase().includes(query) || 
+                                    r.id.toLowerCase().includes(query) ||
+                                    r.desc.toLowerCase().includes(query) ||
+                                    r.subjects.some(s => s.toLowerCase().includes(query)) ||
+                                    r.raw_year_val.toLowerCase().includes(query);
+                                    
+                    if (dot) {
+                        if (matches) {
+                            dot.classList.remove('faded');
+                        } else {
+                            dot.classList.add('faded');
+                        }
+                    }
+                    
+                    // Filter undated items too
+                    const pill = document.getElementById(`pill-${r.id}`);
+                    if (pill) {
+                        pill.style.display = matches ? 'flex' : 'none';
+                    }
+                });
+            });
+        }
+        
+        // Handle filter type buttons
+        function setFilter(type) {
+            currentFilter = type;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            // Highlight button
+            event.target.classList.add('active');
+            
+            applyFilterAndSearch();
+        }
+        
+        function applyFilterAndSearch() {
+            const query = searchBox.value.toLowerCase().trim();
+            
+            RECORDS.forEach(r => {
+                const dot = document.getElementById(`dot-${r.id}`);
+                const typeMatches = currentFilter === 'all' || r.type === currentFilter || (currentFilter === 'document' && r.type === 'unesco-inscription');
+                const searchMatches = !query || 
+                                      r.title.toLowerCase().includes(query) || 
+                                      r.id.toLowerCase().includes(query) ||
+                                      r.desc.toLowerCase().includes(query) ||
+                                      r.subjects.some(s => s.toLowerCase().includes(query));
+                                      
+                if (dot) {
+                    if (typeMatches && searchMatches) {
+                        dot.classList.remove('faded');
+                        dot.style.pointerEvents = 'auto';
+                    } else {
+                        dot.classList.add('faded');
+                        dot.style.pointerEvents = 'none';
+                    }
+                }
+                
+                // Undated elements
+                const pill = document.getElementById(`pill-${r.id}`);
+                if (pill) {
+                    pill.style.display = (typeMatches && searchMatches) ? 'flex' : 'none';
+                }
+            });
+            
+            // Redraw lines to ensure they match visible nodes
+            if (activeRecordId) {
+                selectRecord(activeRecordId);
+            } else {
+                drawConnections();
+            }
+        }
+        
+        function resetFiltersAndSearch() {
+            RECORDS.forEach(r => {
+                const dot = document.getElementById(`dot-${r.id}`);
+                if (dot) {
+                    dot.classList.remove('faded');
+                    dot.style.pointerEvents = 'auto';
+                }
+                const pill = document.getElementById(`pill-${r.id}`);
+                if (pill) {
+                    pill.style.display = 'flex';
+                }
+            });
+            drawConnections();
+        }
+        
+        // Draw relationship links using curved SVG paths
+        function drawConnections() {
+            networkSvg.innerHTML = '';
+            
+            if (!activeRecordId) return;
+            
+            const originNode = RECORDS.find(r => r.id === activeRecordId);
+            if (!originNode) return;
+            
+            const originDot = document.getElementById(`dot-${activeRecordId}`);
+            if (!originDot) return; // Origin is undated, cannot draw timeline lines
+            
+            const canvasRect = canvas.getBoundingClientRect();
+            const originRect = originDot.getBoundingClientRect();
+            
+            const x1 = originRect.left - canvasRect.left + (originRect.width / 2);
+            const y1 = originRect.top - canvasRect.top + (originRect.height / 2);
+            
+            // Gather all visible targets
+            originNode.relations.forEach(rel => {
+                const targetDot = document.getElementById(`dot-${rel.id}`);
+                if (!targetDot || targetDot.classList.contains('faded')) return;
+                
+                const targetRect = targetDot.getBoundingClientRect();
+                const x2 = targetRect.left - canvasRect.left + (targetRect.width / 2);
+                const y2 = targetRect.top - canvasRect.top + (targetRect.height / 2);
+                
+                // Create SVG path
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                
+                // Calculate a smooth quadratic bezier curve control point
+                // Control point is offset in Y based on the distance between nodes to make lines curvy
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                const mx = (x1 + x2) / 2;
+                const my = ((y1 + y2) / 2) - Math.min(100, distance * 0.25); // bulge upwards
+                
+                const pathD = `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`;
+                
+                path.setAttribute('d', pathD);
+                path.setAttribute('class', 'network-line active');
+                path.setAttribute('stroke', COLORS[originNode.type] || '#fbbf24');
+                networkSvg.appendChild(path);
+                
+                // Highlight connected target dot
+                targetDot.classList.add('connected-node');
+                targetDot.classList.remove('faded');
+            });
+        }
+        
+        // Select a record: display detail, lock state, draw lines
+        function selectRecord(id) {
+            activeRecordId = id;
+            const record = RECORDS.find(r => r.id === id);
+            if (!record) return;
+            
+            // Highlight nodes
+            document.querySelectorAll('.record-dot').forEach(dot => {
+                dot.classList.remove('active-node', 'connected-node');
+                dot.classList.add('faded');
+            });
+            
+            const activeDot = document.getElementById(`dot-${id}`);
+            if (activeDot) {
+                activeDot.classList.add('active-node');
+                activeDot.classList.remove('faded');
+                
+                // Scroll timeline container to keep active dot centered if zoomed
+                const canvasRect = canvas.getBoundingClientRect();
+                const dotRect = activeDot.getBoundingClientRect();
+                const relativeX = dotRect.left - canvasRect.left;
+                
+                scrollContainer.scrollTo({
+                    left: relativeX - (scrollContainer.clientWidth / 2),
+                    behavior: 'smooth'
+                });
+            }
+            
+            // Draw connections
+            drawConnections();
+            
+            // Update Detail Panel
+            document.getElementById('panelTypeBadge').textContent = record.type;
+            document.getElementById('panelTypeBadge').style.background = COLORS[record.type] || '#fff';
+            document.getElementById('panelTitle').textContent = record.title;
+            
+            const titleArEl = document.getElementById('panelTitleAr');
+            if (record.title_ar) {
+                titleArEl.textContent = record.title_ar;
+                titleArEl.style.display = 'block';
+            } else {
+                titleArEl.style.display = 'none';
+            }
+            
+            document.getElementById('panelId').textContent = record.id;
+            document.getElementById('panelEra').textContent = record.raw_year_val;
+            document.getElementById('panelDesc').textContent = record.desc || '(No archive description provided.)';
+            
+            // Render subjects
+            const subjectsEl = document.getElementById('panelSubjects');
+            subjectsEl.innerHTML = '';
+            if (record.subjects && record.subjects.length > 0) {
+                record.subjects.forEach(sub => {
+                    const pill = document.createElement('span');
+                    pill.className = 'pill';
+                    pill.textContent = sub;
+                    subjectsEl.appendChild(pill);
+                });
+            } else {
+                subjectsEl.innerHTML = '<span class="pill">No subjects tags</span>';
+            }
+            
+            document.getElementById('panelFilePath').textContent = record.file;
+            
+            // Render relations list
+            const relListEl = document.getElementById('panelRelated');
+            const relSection = document.getElementById('relationsSection');
+            relListEl.innerHTML = '';
+            
+            if (record.relations && record.relations.length > 0) {
+                relSection.style.display = 'block';
+                record.relations.forEach(rel => {
+                    const target = RECORDS.find(r => r.id === rel.id);
+                    if (!target) return;
+                    
+                    const li = document.createElement('li');
+                    li.className = 'related-item';
+                    li.onclick = (e) => {
+                        e.stopPropagation();
+                        selectRecord(rel.id);
+                    };
+                    
+                    li.innerHTML = `
+                        <div class="rel-title">${target.title}</div>
+                        <div class="rel-badge">${rel.relation}</div>
+                    `;
+                    relListEl.appendChild(li);
+                });
+            } else {
+                relSection.style.display = 'none';
+            }
+            
+            // Set source button
+            const srcBtn = document.getElementById('panelSourceBtn');
+            if (record.src && record.src.startsWith('http')) {
+                srcBtn.href = record.src;
+                srcBtn.style.display = 'block';
+            } else {
+                srcBtn.style.display = 'none';
+            }
+            
+            // Open panel
+            document.getElementById('detailPanel').classList.add('open');
+        }
+        
+        function clearSelection() {
+            activeRecordId = null;
+            document.querySelectorAll('.record-dot').forEach(dot => {
+                dot.classList.remove('active-node', 'connected-node', 'faded');
+            });
+            networkSvg.innerHTML = '';
+            closePanel();
+        }
+        
+        function closePanel() {
+            document.getElementById('detailPanel').classList.remove('open');
+            // Re-apply filter/search state to dots
+            applyFilterAndSearch();
+        }
+        
+        // Setup undated records bottom tray
+        function setupUndatedTray() {
+            const trayContainer = document.getElementById('undatedDotsContainer');
+            const undatedRecords = RECORDS.filter(r => r.year === null);
+            document.getElementById('undatedCount').textContent = undatedRecords.length;
+            
+            trayContainer.innerHTML = '';
+            undatedRecords.forEach(r => {
+                const pill = document.createElement('div');
+                pill.className = 'undated-pill';
+                pill.id = `pill-${r.id}`;
+                pill.onclick = (e) => {
+                    e.stopPropagation();
+                    selectRecord(r.id);
+                };
+                
+                pill.innerHTML = `
+                    <span class="undated-pill-dot" style="background: ${COLORS[r.type]}"></span>
+                    <strong>${r.id}</strong>: ${r.title}
+                `;
+                trayContainer.appendChild(pill);
+            });
+            
+            const toggleBtn = document.getElementById('trayToggle');
+            toggleBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isOpen = document.getElementById('undatedDrawer').classList.contains('open');
+                toggleUndatedDrawer(!isOpen);
+            });
+        }
+        
+        function toggleUndatedDrawer(show) {
+            const drawer = document.getElementById('undatedDrawer');
+            if (show) {
+                drawer.classList.add('open');
+            } else {
+                drawer.classList.remove('open');
+            }
+        }
+        
+        // Timeline Zooming Logic
+        function setupZoom() {
+            zoomSlider.addEventListener('input', (e) => {
+                zoomLevel = parseInt(e.target.value);
+                canvas.style.width = zoomLevel + '%';
+                
+                // Recalculate relationships positions after zoom width changes
+                setTimeout(() => {
+                    drawConnections();
+                }, 310); // match CSS transitions roughly
+            });
+        }
+        
+        // Initialize timeline on load
+        window.addEventListener('DOMContentLoaded', () => {
+            initTimeline();
+        });
+    </script>
+</body>
+</html>
